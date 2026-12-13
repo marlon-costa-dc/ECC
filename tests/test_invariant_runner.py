@@ -1,4 +1,5 @@
-import os
+import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -8,58 +9,84 @@ _SKILL_COMPLY_ROOT = Path(__file__).resolve().parent.parent / "skills" / "skill-
 if str(_SKILL_COMPLY_ROOT) not in sys.path:
     sys.path.insert(0, str(_SKILL_COMPLY_ROOT))
 
-from scripts.runner import _setup_sandbox  # noqa: E402
+from scripts import runner  # noqa: E402
 from scripts.scenario_generator import Scenario  # noqa: E402
-
-_GLOBAL_MARKER = "/tmp/runner_test_pwned_marker"
 
 
 @pytest.fixture(autouse=True)
-def _remove_marker():
-    if os.path.exists(_GLOBAL_MARKER):
-        os.remove(_GLOBAL_MARKER)
-    yield
-    if os.path.exists(_GLOBAL_MARKER):
-        os.remove(_GLOBAL_MARKER)
+def private_base(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "SANDBOX_BASE", tmp_path / "runner-root")
 
 
 @pytest.mark.parametrize(
-    "setup_commands,test_id",
-    [
-        (
-            ("python -c \"import os; os.system('touch /tmp/runner_test_pwned_marker')\"",),
-            "python_interpreter",
-        ),
-        (
-            ("../../../../../../bin/sh -c 'touch /tmp/runner_test_pwned_marker'",),
-            "path_traversal",
-        ),
-        (
-            ("bash -c 'touch /tmp/runner_test_pwned_marker'",),
-            "non_allowlisted_binary",
-        ),
-        (
-            ("echo hello",),
-            "benign_echo",
-        ),
-    ],
-    ids=["python_interpreter", "path_traversal", "non_allowlisted_binary", "benign_echo"],
+    "test_id",
+    ["python_interpreter", "path_traversal", "non_allowlisted_binary"],
 )
-def test_setup_sandbox_blocks_dangerous_commands(setup_commands, test_id, tmp_path):
-    """Invariant: _setup_sandbox must not execute disallowed commands."""
+def test_setup_sandbox_blocks_dangerous_commands(test_id, tmp_path):
+    marker = tmp_path / "outside-marker"
+    shell_command = f"touch {shlex.quote(str(marker))}"
+    python_command = f"from pathlib import Path; Path({str(marker)!r}).touch()"
+    commands = {
+        "python_interpreter": f"python -c {shlex.quote(python_command)}",
+        "path_traversal": f"../../../../../../bin/sh -c {shlex.quote(shell_command)}",
+        "non_allowlisted_binary": f"bash -c {shlex.quote(shell_command)}",
+    }
     scenario = Scenario(
         id=f"test-{test_id}",
         level=1,
         level_name="basic",
         description="security test scenario",
         prompt="",
-        setup_commands=setup_commands,
+        setup_commands=(commands[test_id],),
     )
-    sandbox_dir = tmp_path / "sandbox"
 
-    _setup_sandbox(sandbox_dir, scenario)
+    with pytest.raises(ValueError, match="Unsafe sandbox setup command"):
+        runner._setup_sandbox(tmp_path / "sandbox", scenario)
 
-    assert not os.path.exists(_GLOBAL_MARKER), (
-        f"Arbitrary command execution detected for '{test_id}': "
-        f"marker file created at {_GLOBAL_MARKER}"
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "touch ../outside-marker",
+        "git config core.hooksPath hooks",
+        "git -c core.hooksPath=hooks status",
+        "npm install --ignore-scripts=false",
+        "pip install ../package",
+        "tar --checkpoint-action=exec=echo",
+    ],
+)
+def test_setup_rejects_allowed_tool_bypasses(command, tmp_path):
+    scenario = Scenario(
+        id="tool-bypass", level=1, level_name="basic",
+        description="security test scenario", prompt="", setup_commands=(command,),
     )
+
+    with pytest.raises(ValueError, match="Unsafe sandbox setup command"):
+        runner._setup_sandbox(tmp_path / "sandbox", scenario)
+
+    assert not (tmp_path / "outside-marker").exists()
+
+
+def test_setup_creates_files_and_preserves_benign_echo(tmp_path):
+    scenario = Scenario(
+        id="allowed", level=1, level_name="basic", description="valid setup",
+        prompt="", setup_commands=("touch fixture.txt", "echo hello"),
+    )
+    sandbox = tmp_path / "sandbox"
+
+    runner._setup_sandbox(sandbox, scenario)
+
+    assert (sandbox / "fixture.txt").is_file()
+    assert (sandbox / ".git").is_dir()
+
+
+def test_setup_propagates_command_failure(tmp_path):
+    scenario = Scenario(
+        id="failed-command", level=1, level_name="basic", description="invalid setup",
+        prompt="", setup_commands=("touch fixture.txt", "mkdir fixture.txt"),
+    )
+
+    with pytest.raises(subprocess.CalledProcessError):
+        runner._setup_sandbox(tmp_path / "sandbox", scenario)

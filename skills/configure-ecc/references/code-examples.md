@@ -3,8 +3,8 @@
 ## Example 1
 
 ```bash
-rm -rf /tmp/everything-claude-code
-git clone https://github.com/affaan-m/everything-claude-code.git /tmp/everything-claude-code
+ecc setup --help
+ecc install --help
 ```
 
 ## Example 2
@@ -14,13 +14,13 @@ Question: "Where should ECC components be installed?"
 Options:
   - "User-level (~/.claude/)" — "Applies to all your Claude Code projects"
   - "Project-level (.claude/)" — "Applies only to the current project"
-  - "Both" — "Common/shared items user-level, project-specific items project-level"
+  - "Mixed layout" — "Plan distinct user and project components separately; do not duplicate the managed plugin"
 ```
 
 ## Example 3
 
 ```bash
-mkdir -p $TARGET/skills $TARGET/rules
+ecc install --skills <selected-skill> --target <supported-target> --dry-run --json
 ```
 
 ## Example 4

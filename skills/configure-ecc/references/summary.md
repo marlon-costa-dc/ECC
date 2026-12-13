@@ -17,30 +17,30 @@ This skill must be accessible to Claude Code before activation. Two ways to boot
 
 ---
 
-## Step 0: Clone ECC Repository
+## Step 0: Inventory the supported installation
 
-Before any installation, clone the latest ECC source to `/tmp`:
+Use the current harness route from the skill entrypoint. Inspect the existing installation before choosing a native plugin or standalone selective install:
 
 [See code example 1 in `code-examples.md`]
 
-Set `ECC_ROOT=/tmp/everything-claude-code` as the source for all subsequent copy operations.
+The installer resolves its own package root. Retain `ECC_ROOT` only as a description of that source, never as a fixed temporary path.
 
-If the clone fails (network issues, etc.), use `AskUserQuestion` to ask the user to provide a local path to an existing ECC clone.
+If inventory fails, report the owner error and preserve the installation. Do not fall back to untracked file copies.
 
 ---
 
-## Step 1: Choose Installation Level
+## Step 1: Reuse the selected scope
 
-Use `AskUserQuestion` to ask the user where to install:
+For the managed Claude plugin, reuse the single scope choice from the wizard. For a separate standalone selective install, establish its supported target explicitly:
 
 [See code example 2 in `code-examples.md`]
 
-Store the choice as `INSTALL_LEVEL`. Set the target directory:
+The existing selection vocabulary describes these destinations; let the installer plan their actual paths:
 - User-level: `TARGET=~/.claude`
 - Project-level: `TARGET=.claude` (relative to current project root)
-- Both: `TARGET_USER=~/.claude`, `TARGET_PROJECT=.claude`
+- Mixed layout: user and project components require separate reviewed plans; do not install the same managed plugin into multiple scopes.
 
-Create the target directories if they don't exist:
+Ask the installer for a dry-run plan; do not create target directories manually:
 
 [See code example 3 in `code-examples.md`]
 
@@ -50,7 +50,7 @@ Create the target directories if they don't exist:
 
 ### 2a: Choose Scope (Core vs Niche)
 
-Default to **Core (recommended for new users)** — copy `.agents/skills/*` plus `skills/search-first/` for research-first workflows. This bundle covers engineering, evals, verification, security, strategic compaction, frontend design, and Anthropic cross-functional skills (article-writing, content-engine, market-research, frontend-slides).
+Default to **Core (recommended for new users)** — select `.agents/skills/*` plus `skills/search-first/` through the installer for research-first workflows. This bundle covers engineering, evals, verification, security, strategic compaction, frontend design, and Anthropic cross-functional skills (article-writing, content-engine, market-research, frontend-slides).
 
 Use `AskUserQuestion` (single select):
 
@@ -72,4 +72,4 @@ For each selected category, print the full list of skills below and ask the user
 
 ---
 
-For additional details, continue reading `summary-1.md`, `summary-2.md`, `summary-3.md`.
+Continue with the catalogs and report linked from the skill entrypoint. Native plugin setup uses the separate Claude/provider references; these selection notes do not replace that workflow.

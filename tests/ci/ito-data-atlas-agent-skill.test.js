@@ -5,12 +5,13 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const { readSkillDocument } = require("../lib/helpers/skill-document");
 
 const REPO_ROOT = path.join(__dirname, "..", "..");
 const SKILL_PATH = path.join(REPO_ROOT, "skills", "ito-data-atlas-agent", "SKILL.md");
 
 function readSkill() {
-  return fs.readFileSync(SKILL_PATH, "utf8");
+  return readSkillDocument(SKILL_PATH);
 }
 
 function test(name, fn) {
@@ -27,7 +28,7 @@ function test(name, fn) {
 
 const cases = [
   ["has valid discovery metadata and explicit trigger examples", () => {
-    const skill = readSkill();
+    const skill = fs.readFileSync(SKILL_PATH, "utf8");
     assert.match(skill, /^---\nname: ito-data-atlas-agent\n/);
     assert.match(skill, /description: .*(?:Data Atlas|data atlas)/);
     assert.match(skill, /Trigger examples/i);

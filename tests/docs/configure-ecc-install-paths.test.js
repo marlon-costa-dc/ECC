@@ -3,6 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { readSkillDocument } = require('../lib/helpers/skill-document');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 
@@ -46,7 +47,10 @@ function test(name, fn) {
 }
 
 function readConfigureEccDoc(relativePath) {
-  return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+  const filePath = path.join(repoRoot, relativePath);
+  return relativePath.endsWith('/SKILL.md')
+    ? readSkillDocument(filePath)
+    : fs.readFileSync(filePath, 'utf8');
 }
 
 function countEntries(relativePath, predicate) {

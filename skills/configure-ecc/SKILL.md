@@ -1,38 +1,37 @@
 ---
 name: configure-ecc
-description: Use when the user wants to install, configure, verify, or optimize an
-  Everything Claude Code setup, including selectively installing skills and rules to
-  user-level or project-level directories and validating the resulting paths and cross-references.
-origin: ECC
+description: "Run the conversational ECC setup wizard inside the current harness: inventory the install, collect scope (user/project/local) and hook mode (off/minimal/standard/strict) in Claude Code, use Codex's native plugin lifecycle, or install the project surface under ./.kimi-code, then preview, apply, and verify. Use when installing, updating, reconfiguring, or repairing an ECC installation, changing hook profiles, or moving ECC between install scopes."
+metadata:
+  origin: ECC
 ---
 
-# Configure Everything Claude Code (ECC)
+# Configure ECC
 
-An interactive, step-by-step installation wizard for the Everything Claude Code project. Uses `AskUserQuestion` to guide users through selective installation of skills and rules, then verifies correctness and offers optimization.
+Inventory the current harness, preview supported changes, confirm once, apply
+the explicit choices, and verify before reporting success. Use `ecc setup` or
+`npx ecc-universal setup` in a human terminal.
 
-## When to Use
+## Required workflow
 
-- User says "configure ecc", "install ecc", "setup everything claude code", or similar
-- User wants to selectively install skills or rules from this project
-- User wants to verify or fix an existing ECC installation
-- User wants to optimize installed skills or rules for their project
+- **Claude Code:** Read [inventory and preview](references/claude-wizard.md),
+  then [apply and verification](references/claude-verification.md). Ask exactly
+  one scope question and one hook-mode question. Preserve existing installations
+  until the owner reports a valid migration plan.
+- **Codex or Kimi:** Read [provider setup](references/provider-setup.md). Use
+  the provider's supported lifecycle and report its actual hook capabilities.
+- Never invoke an interactive wizard through a non-TTY harness shell. Use the
+  documented explicit arguments and JSON results.
+- Show the welcome only after the installed state matches the confirmed plan.
 
-## Workflow
+## Selective installations and source catalog
 
-1. Understand the request and confirm scope
-2. Execute the canonical workflow for this skill
-3. Report results and next steps
+For standalone selection requests, read the [selection guide](references/summary.md)
+and [selection examples](references/code-examples.md). The
+[framework catalog](references/summary-1.md) and
+[content/API catalog](references/summary-2.md) retain the available skill groups.
+Use the [installation report](references/summary-3.md) after verification.
 
-## Skill Source Roots
-
-- Core agent-facing skills are copied from `$ECC_ROOT/.agents/skills/<skill-name>`.
-- Niche and long-tail skills are copied from `$ECC_ROOT/skills/<skill-name>`.
-
-When copying a selected skill directory, strip any trailing slash from the source before deriving the destination name:
-
-```bash
-dest="$target_root/$(basename "${src%/}")"
-cp -R "${src%/}" "$dest"
-```
-
-For full details, examples, edge cases, and reference material, read `references/summary.md`.
+The installer owns source and destination paths. Core sources live under
+`$ECC_ROOT/.agents/skills/<skill-name>`; niche sources live under
+`$ECC_ROOT/skills/<skill-name>`. Do not clone a fixed temporary directory or
+copy plugin components by hand.

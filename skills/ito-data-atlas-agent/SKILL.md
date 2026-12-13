@@ -1,63 +1,32 @@
 ---
 name: ito-data-atlas-agent
-description: Design background Data Atlas style agents for Itô basket research, market discovery, parameter drafting, and human-in-the-loop editing. Use for architecture and workflow planning, not live order execution.
-origin: ECC
+description: Design source-grounded Data Atlas style agents for Itô basket research, market discovery, parameter drafting, and human-in-the-loop editing. Use for architecture and read-only workflow planning, not live order execution.
+metadata:
+  origin: ECC
 ---
 
 # Itô Data Atlas Agent
 
-Use this skill to design an agent that watches data sources, builds candidate
-prediction-market baskets, drafts parameter changes, and hands the result to a
-human for review.
+Design a background research agent that discovers data sources, drafts a basket,
+and returns editable parameters with evidence to a human editor. Never execute
+orders or treat a draft as authorization.
 
-This skill describes architecture and workflow. It does not run live trading.
+## Discovery
 
-## Guardrails
+Trigger examples: "discover data sources", "draft a basket", and
+"background research agent". Exclude trading, provisioning, publication, and outreach.
 
-- Keep all execution behind explicit human approval.
-- Require `ITO_API_KEY` only for read-only Itô data access unless a separate
-  private implementation explicitly adds execution controls.
-- Do not persist private user data unless the target repo already has a storage
-  contract and the user asks for it.
-- Do not expose private strategy logic, venue credentials, or local paths in
-  public docs.
+## Required workflow
 
-## Architecture Pattern
+1. Read the [access contract](references/access-contract.md) before selecting
+   an API, SDK, credential, or authentication flow. It separates market-data
+   reads from compute credentials. Read [authentication and recovery](references/authentication.md)
+   before any credential handoff or retry.
+2. Read the [research contract](references/research-contract.md) before collecting
+   data or returning a result. Preserve provenance, privacy, source uncertainty,
+   structured output, and human confirmation for later state changes.
+3. Use a research collector, basket drafter, risk reviewer, and human editor.
+   Return to the originating agent with one next safe action.
 
-Use four lanes:
-
-1. Research collector: public web, X, GitHub, venue docs, API metadata, and
-   Itô read endpoints when gated access exists.
-2. Basket drafter: turns sources into candidate underliers, weights, rules, and
-   questions.
-3. Risk reviewer: checks data freshness, venue limits, resolution ambiguity,
-   compliance notes, and prompt-injection exposure.
-4. Human editor: opens a chat or UI state where the user can approve, reject,
-   adjust, or ask for more research.
-
-## Workflow
-
-1. Define the user objective and excluded actions.
-2. List data sources and access requirements.
-3. Draft a basket spec with provenance for every underlier.
-4. Produce editable parameters rather than executable orders.
-5. Store an audit trail: inputs, model output, sources, and human decision.
-
-## Useful Skill Chains
-
-- `deep-research` for source collection.
-- `x-api` for current social/event signal.
-- `ito-market-intelligence` for venue and underlier context.
-- `ito-basket-compare` for user knowledge-base matching.
-- `prediction-market-risk-review` before any execution-capable integration.
-
-## Output Contract
-
-Return an implementation-ready workflow spec with:
-
-- data sources
-- access gates
-- agent roles
-- human approval points
-- storage/audit boundary
-- non-goals
+Report unavailable access or undocumented behavior explicitly. Never invent an
+endpoint, successful response, or execution capability.

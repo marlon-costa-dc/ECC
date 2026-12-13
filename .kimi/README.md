@@ -1,6 +1,15 @@
 # ECC for Kimi Code CLI
 
-> Kimi Code CLI plugin support for ECC (Enhanced Cognitive Controller).
+> Kimi Code CLI support for ECC (Enhanced Cognitive Controller).
+
+The managed ECC adapter is verified against Kimi Code 0.31.x;
+newer provider releases are outside this adapter's verified range.
+It does not configure or map provider lifecycle hooks. This scope describes the
+ECC adapter, not a claim that every Kimi release lacks hooks.
+
+This fork also retains `kimi.plugin.json`, the optional local hooks installer,
+and skill wrappers. Those are separate, operator-selected integrations.
+The provider's current plugin and hook APIs require their own verification.
 
 ## Overview
 
@@ -12,26 +21,52 @@ This directory contains Kimi Code CLI-specific configuration and tools for ECC:
 
 ## Installation
 
-### Option 1: Install from Repository (Recommended for Development)
+### Managed project adapter
+
+Use the existing ECC installer for the verified project surface:
+
+```bash
+bash ./install.sh --target kimi --profile minimal
+npx ecc-universal doctor --target kimi
+```
+
+It installs instructions, skills, and supporting content under `./.kimi-code/`.
+The project installer does not edit `~/.kimi-code/config.toml` or install the
+optional hooks below. Native skill discovery and provider configuration remain
+owned by Kimi.
+
+
+### Option 1: Optional fork plugin from the repository
 
 ```bash
 # Clone ECC
-git clone https://github.com/affaan-m/ECC.git
+git clone https://github.com/marlon-costa-dc/ECC.git
 cd ECC
 
-# Install plugin into Kimi Code CLI
-kimi plugin install .
-
-# Or install from a ZIP
-kimi plugin install https://github.com/affaan-m/ECC/archive/refs/heads/main.zip
-
-# Start a new session
-kimi /new
+# Open Kimi from this checkout
+kimi
 ```
 
-### Option 2: Install Hooks (Optional but Recommended)
+Inside Kimi's interactive session, use the documented plugin commands:
 
-ECC hooks provide automatic checks, notifications, and governance:
+```text
+/plugins install .
+/plugins info ecc
+/reload
+```
+
+A remote ZIP can be selected with
+`/plugins install https://github.com/marlon-costa-dc/ECC/archive/refs/heads/main.zip`.
+These are TUI commands, not arguments to the shell executable.
+The provider installs a managed copy; reinstall after changing the source.
+The manifest remains `kimi.plugin.json`; do not substitute the unrelated
+`plugin.json` tool format documented by older Kimi CLI distributions.
+
+### Option 2: Optional fork hooks installer
+
+The separate installer writes hook scripts and an ECC-marked block in
+`~/.kimi-code/config.toml`. Review that user-level change and confirm provider
+compatibility before running it; it is not part of the managed project adapter:
 
 ```bash
 node .kimi/install-hooks.mjs
@@ -39,11 +74,15 @@ node .kimi/install-hooks.mjs
 
 This installs hooks into `~/.kimi-code/config.toml`:
 
-- **Session Start**: Load ECC context initialization
-- **PreToolUse (Bash)**: Dangerous command detection, quality checks
-- **PostToolUse (Edit)**: Auto-format, console.log warnings
-- **Stop**: Session summary for continuous learning
-- **PreCompact**: Save state before context compaction
+- **Session Start**: Print the project `AGENTS.md` excerpt and ECC status
+- **PreToolUse (Bash)**: Block the explicitly listed dangerous command patterns
+- **PostToolUse (Edit)**: Warn about `console.log` in selected source files
+- **Stop**: Print a reminder to use the continuous learning skill
+- **PreCompact**: Print a compaction notification
+
+The local scripts do not provide a complete shell security parser, persist a
+session summary, or save compaction state. Check the actual event payload and
+result in the installed provider before treating an integration as active.
 
 ### Option 3: Install Rules to Project
 
@@ -88,23 +127,29 @@ Kimi Code CLI has three built-in subagents. ECC maps its agent workflows to them
 | ECC Agent | Kimi Subagent | Use For |
 |-----------|--------------|---------|
 | planner | `plan` | Implementation planning, architecture |
-| code-reviewer | `coder` | Code review (read-only) |
-| security-reviewer | `coder` | Security analysis |
+| code-reviewer | `explore` | Code review (read-only) |
+| security-reviewer | `explore` | Read-only security analysis |
 | build-error-resolver | `coder` | Fix build/type errors |
 | tdd-guide | `coder` | TDD workflow |
 | e2e-runner | `coder` | E2E testing |
 | docs-lookup | `explore` | Codebase exploration |
 
+The provider documents `coder` as able to write files and execute commands.
+Use `explore` when the task must remain read-only.
+
 Example:
-```
+
+```text
 Use plan agent to design the authentication system
 Use explore agent to find all files related to user management
-Use coder agent to review my recent changes
+Use explore agent to review my recent changes without editing
 ```
 
 ## Hook Runtime Controls
 
-Control hook behavior with environment variables:
+The shared ECC hook runtime uses these environment variables. The separate
+`.kimi/install-hooks.mjs` inline scripts do not read them; setting them does not
+change those local scripts' behavior:
 
 ```bash
 # Hook strictness profile (default: standard)
@@ -130,13 +175,16 @@ export ECC_SESSION_START_CONTEXT=off
 
 ## Updating
 
-```bash
+Run these inside Kimi, not in a shell:
+
+```text
 # Reload plugin (after updates)
-kimi /plugins reload ecc
+/plugins reload
+/reload
 
 # Or remove and reinstall
-kimi /plugins remove ecc
-kimi plugin install .
+/plugins remove ecc
+/plugins install .
 ```
 
 ## Troubleshooting
@@ -146,7 +194,7 @@ kimi plugin install .
 1. Verify `kimi.plugin.json` exists in the repository root
 2. Check JSON syntax: `cat kimi.plugin.json | python -m json.tool`
 3. Ensure `skills/` directory exists with valid `SKILL.md` files
-4. Start a new session after installing: `kimi /new`
+4. Apply changes with `/reload` or start a fresh session with `/new` inside Kimi
 
 ### Hooks Not Working
 
@@ -165,10 +213,10 @@ kimi plugin install .
 
 | Feature | Claude Code | Kimi Code CLI |
 |---------|-------------|---------------|
-| Plugin install | `/plugin install ecc@ecc` | `/plugins` → Marketplace / Local |
-| Hooks | `hooks.json` in plugin | `config.toml [[hooks]]` |
+| Plugin install | `/plugin install ecc@ecc` | Optional fork plugin: `/plugins install <path-or-url>` |
+| Hooks | `hooks.json` in plugin | Optional local `config.toml [[hooks]]`; managed adapter does not configure them |
 | Agents | Custom markdown files | Built-in `coder`/`explore`/`plan` |
-| Commands | `commands/*.md` | Not supported (use Skills) |
+| Commands | `commands/*.md` | ECC adapter uses skill wrappers; provider plugin commands have a separate contract |
 | Rules | `~/.claude/rules/` | `AGENTS.md` or sessionStart skill |
 | Marketplace | Self-hosted | Official + Local |
 
@@ -176,14 +224,28 @@ kimi plugin install .
 
 | ECC Feature | Kimi CLI Status |
 |-------------|-----------------|
-| 251 Skills | PASS: Full parity (SKILL.md compatible) |
-| 63 Agents | WARNING: Mapped to 3 built-in subagents + skills |
-| 79 Commands | WARNING: Converted to Skills |
-| Hooks | PASS: Full parity (via config.toml) |
-| Rules | PASS: Full parity (via sessionStart + AGENTS.md) |
-| MCP Servers | PASS: Full parity |
-| Session Start Context | PASS: Full parity |
-| Continuous Learning | PASS: Supported |
+| 251 Skills | Source catalog; installed selection depends on the adapter or plugin path |
+| 63 Agents | Workflow references and the delegation mapping above; not 63 native registrations |
+| 79 Commands | Source commands; use the available fork skill wrappers |
+| Hooks | Separate opt-in local installer; verify provider event behavior |
+| Rules | Project instructions and optional session-start integration |
+| MCP Servers | Provider configuration; verify each configured server |
+| Session Start Context | Optional plugin skill or local hook, verified separately |
+| Continuous Learning | Skill workflow; local Stop hook only prints a reminder |
+
+## Self-hosted model compute
+
+Run or self-host any open-source model—including Kimi—on owned or rented GPUs. Itô is ECC's preferred compute sponsor: [open the Itô dashboard to sign in and rent or manage GPUs](https://compute.itomarkets.com). Any GPU provider works. That sponsorship link is passive: it does not invoke an RFQ, reserve capacity, provision compute, or configure serving. Separately, the opt-in `ecc ito find` bridge invokes the explicitly configured canonical Itô CLI and submits a live authenticated RFQ; it does not reserve capacity. Managed inference through Itô is not live yet.
+
+## Provider references
+
+- [Plugin manifests and TUI lifecycle](https://moonshotai.github.io/kimi-code/en/customization/plugins.html)
+- [Hook events and configuration](https://moonshotai.github.io/kimi-code/en/customization/hooks.html)
+- [Agents and delegation](https://moonshotai.github.io/kimi-code/en/customization/agents.html)
+- [Skill discovery](https://moonshotai.github.io/kimi-code/en/customization/skills.html)
+
+Provider documentation was checked on 2026-12-13. It establishes the documented
+interfaces, not a live compatibility test of this fork's optional integrations.
 
 ## License
 

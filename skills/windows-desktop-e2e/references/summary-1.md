@@ -1,3 +1,4 @@
+```python
 def wait_until(self, fn, timeout=ACTION_TIMEOUT, interval=0.3):
         """Poll an arbitrary condition — use when UIA events are unreliable."""
         deadline = time.time() + timeout
@@ -121,5 +122,6 @@ def app(request):
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     outcome = yield
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

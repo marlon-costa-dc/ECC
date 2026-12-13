@@ -102,5 +102,6 @@ def iter_blocks(config: str, starts_with: str) -> list[str]:
 def check_vty_blocks(config: str) -> list[str]:
     issues = []
     for block in iter_blocks(config, "line vty"):
+```
 
 > Continued in [`api-2.md`](api-2.md)

@@ -93,5 +93,6 @@ LZMAUseSeparateProcess=yes
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Files]
+```
 
 > Continued in [`summary-10.md`](summary-10.md)

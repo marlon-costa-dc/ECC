@@ -1,3 +1,4 @@
+```python
         migrations.SeparateDatabaseAndState(
             state_operations=[
                 migrations.RemoveField(model_name="user", name="legacy_field"),

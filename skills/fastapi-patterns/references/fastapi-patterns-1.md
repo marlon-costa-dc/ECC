@@ -132,5 +132,6 @@ async def get_current_user(
 ) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
+```
 
 > Continued in [`fastapi-patterns-2.md`](fastapi-patterns-2.md)

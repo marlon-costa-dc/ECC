@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 Weights guide synthesis emphasis, not a single blended score (avoid a false
 composite — see Bias controls). Sum = 100%.
 

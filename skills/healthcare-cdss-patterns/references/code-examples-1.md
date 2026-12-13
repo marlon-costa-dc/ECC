@@ -103,5 +103,6 @@ function validateDose(
     const renalMax = rules.getRenalAdjustedMax(renalFunction);
     if (dose > renalMax) {
       return { valid: false, message: `Exceeds renal-adjusted max for eGFR ${renalFunction}`,
+```
 
 > Continued in [`code-examples-2.md`](code-examples-2.md)

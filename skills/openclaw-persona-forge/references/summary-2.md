@@ -35,4 +35,4 @@
 > - 选编号 → 展开该类的全部 4 个方向
 > - 说出自己的想法 → 匹配最合适的类型和方向
 
-> Continued in [`summary-3.md`](summary-3.md)
+Continue in [`summary-3.md`](summary-3.md)

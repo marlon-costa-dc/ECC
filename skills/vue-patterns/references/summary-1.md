@@ -1,5 +1,6 @@
 # Extended guidance
 
+## Component Architecture (continued)
 
 - **Container components**: Own data fetching, state, and side effects. Render presentational components.
 - **Presentational components**: Receive props, emit events. No API calls, no store access. Pure rendering.
@@ -134,5 +135,6 @@ export const useCartStore = defineStore("cart", () => {
 ### Route Definitions
 
 ```ts
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

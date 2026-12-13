@@ -1,3 +1,4 @@
+```ts
 const routes = [
   {
     path: "/users/:id",
@@ -132,5 +133,6 @@ const { data: posts } = await useFetch("/api/posts", {
 
 ```ts
 // server/api/users/[id].ts
+```
 
 > Continued in [`summary-3.md`](summary-3.md)

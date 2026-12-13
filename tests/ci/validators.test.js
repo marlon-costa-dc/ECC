@@ -92,7 +92,7 @@ function stripShebang(source) {
  * @returns {{code: number, stdout: string, stderr: string}}
  */
 function runSourceViaTempFile(source) {
-  const tmpFile = path.join(repoRoot, `.tmp-validator-${Date.now()}-${Math.random().toString(36).slice(2)}.js`);
+  const tmpFile = path.join(validatorsDir, `.tmp-validator-${Date.now()}-${Math.random().toString(36).slice(2)}.js`);
   try {
     fs.writeFileSync(tmpFile, source, 'utf8');
     const stdout = execFileSync('node', [tmpFile], {
@@ -287,6 +287,8 @@ function writeCatalogFixture(testDir, options = {}) {
   fs.mkdirSync(path.join(testDir, 'commands'), { recursive: true });
   fs.mkdirSync(path.join(testDir, 'skills', 'demo-skill'), { recursive: true });
   fs.mkdirSync(path.join(testDir, 'docs', 'zh-CN'), { recursive: true });
+  fs.mkdirSync(path.join(testDir, 'docs', 'tr'), { recursive: true });
+  fs.mkdirSync(path.join(testDir, '.kimi'), { recursive: true });
   fs.mkdirSync(path.join(testDir, '.claude-plugin'), { recursive: true });
 
   fs.writeFileSync(path.join(testDir, 'agents', 'planner.md'), '---\nmodel: sonnet\ntools: Read\n---\n# Planner');
@@ -298,6 +300,8 @@ function writeCatalogFixture(testDir, options = {}) {
   fs.writeFileSync(zhRootReadmePath, `**完成！** 你现在可以使用 ${zhRootReadmeCounts.agents} 个代理、${zhRootReadmeCounts.skills} 个技能和 ${zhRootReadmeCounts.commands} 个命令。\n`);
   fs.writeFileSync(zhDocsReadmePath, `**搞定！** 你现在可以使用 ${zhDocsReadmeCounts.agents} 个智能体、${zhDocsReadmeCounts.skills} 项技能和 ${zhDocsReadmeCounts.commands} 个命令了。\n| 功能特性 | Claude Code | OpenCode | 状态 |\n|---------|-------------|----------|--------|\n| 智能体 | \u2705 ${zhDocsTableCounts.agents} 个 | \u2705 12 个 | **Claude Code 领先** |\n| 命令 | \u2705 ${zhDocsTableCounts.commands} 个 | \u2705 31 个 | **Claude Code 领先** |\n| 技能 | \u2705 ${zhDocsTableCounts.skills} 项 | \u2705 37 项 | **Claude Code 领先** |\n\n| 功能特性 | 数量 | 格式 |\n|-----------|-------|---------|\n| 技能 | ${zhDocsUnrelatedSkillsCount} | .agents/skills/ |\n\n## 跨工具功能对等\n\n| 功能特性 | Claude Code | Cursor IDE | Codex CLI | OpenCode |\n|---------|------------|------------|-----------|----------|\n| **智能体** | ${zhDocsParityCounts.agents} | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |\n| **命令** | ${zhDocsParityCounts.commands} | 共享 | 基于指令 | 31 |\n| **技能** | ${zhDocsParityCounts.skills} | 共享 | 10 (原生格式) | 37 |\n`);
   fs.writeFileSync(zhAgentsPath, `这是一个**生产就绪的 AI 编码插件**，提供 ${zhAgentsSummaryCounts.agents} 个专业代理、${zhAgentsSummaryCounts.skills} 项技能、${zhAgentsSummaryCounts.commands} 条命令以及自动化钩子工作流，用于软件开发。\n\n\`\`\`\n${zhAgentsStructureLines.join('\n')}\n\`\`\`\n`);
+  fs.writeFileSync(path.join(testDir, 'docs', 'tr', 'AGENTS.md'), `Bu, yazılım geliştirme için ${summaryCounts.agents} özel agent, ${summaryCounts.skills} skill, ${summaryCounts.commands} command sağlayan bir eklentidir.\n\nagents/ — ${summaryCounts.agents} özel subagent\nskills/ — ${summaryCounts.skills} iş akışı skillleri ve alan bilgisi\ncommands/ — ${summaryCounts.commands} slash command\n`);
+  fs.writeFileSync(path.join(testDir, '.kimi', 'README.md'), `| ${summaryCounts.agents} Agents | Delegation |\n| ${summaryCounts.skills} Skills | Discovery |\n| ${summaryCounts.commands} Commands | Invocation |\n`);
   fs.writeFileSync(pluginJsonPath, JSON.stringify({
     name: 'ecc',
     description: `Battle-tested plugin — ${pluginCounts.agents} agents, ${pluginCounts.skills} skills, ${pluginCounts.commands} legacy command shims`,
@@ -699,7 +703,7 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on invalid event type');
-    assert.ok(result.stderr.includes('Invalid event type'), 'Should report invalid event type');
+    assert.match(result.stderr, /schema: \/hooks property name must be valid/, 'Should reject the invalid event name through the schema');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1542,7 +1546,7 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on non-array event type value');
-    assert.ok(result.stderr.includes('must be an array'), 'Should report must be an array');
+    assert.match(result.stderr, /schema: \/hooks\/PreToolUse must be array/, 'Should report the event whose value is not an array');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1555,7 +1559,7 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on null matcher entry');
-    assert.ok(result.stderr.includes('is not an object'), 'Should report not an object');
+    assert.match(result.stderr, /schema: \/hooks\/PreToolUse\/0 must be object/, 'Should identify the null matcher');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1568,7 +1572,7 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on string matcher entry');
-    assert.ok(result.stderr.includes('is not an object'), 'Should report not an object');
+    assert.match(result.stderr, /schema: \/hooks\/PreToolUse\/0 must be object/, 'Should identify the string matcher');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1579,7 +1583,8 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on string data');
-    assert.ok(result.stderr.includes('must be an object or array'), 'Should report must be object or array');
+    assert.match(result.stderr, /schema: \/ must be object/, 'Should require an object envelope');
+    assert.match(result.stderr, /schema: \/ must be array/, 'Should also reject the legacy array alternative');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1590,7 +1595,8 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on numeric data');
-    assert.ok(result.stderr.includes('must be an object or array'), 'Should report must be object or array');
+    assert.match(result.stderr, /schema: \/ must be object/, 'Should require an object envelope');
+    assert.match(result.stderr, /schema: \/ must be array/, 'Should also reject the legacy array alternative');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1683,16 +1689,17 @@ function runTests() {
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
-  if (test('validates object format without wrapping hooks key', () => {
+  if (test('rejects object format without the required hooks wrapper', () => {
     const testDir = createTestDir();
     const hooksFile = path.join(testDir, 'hooks.json');
-    // data.hooks is undefined, so fallback to data itself
+    // The real schema requires the hooks envelope for event-name mappings.
     fs.writeFileSync(hooksFile, JSON.stringify({
       PreToolUse: [{ matcher: 'test', hooks: [{ type: 'command', command: 'echo ok' }] }]
     }));
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
-    assert.strictEqual(result.code, 0, 'Should accept object format without hooks wrapper');
+    assert.strictEqual(result.code, 1, 'Should reject object format without hooks wrapper');
+    assert.match(result.stderr, /schema: \/ must have required property 'hooks'/, 'Should identify the missing envelope');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -1847,7 +1854,7 @@ function runTests() {
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on invalid hook at high index');
-    assert.ok(result.stderr.includes('hooks[5]'), 'Should report correct hook index 5');
+    assert.match(result.stderr, /schema: \/hooks\/PreToolUse\/0\/hooks\/5\/command /, 'Should report the exact invalid command at hook index 5');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -2547,14 +2554,16 @@ function runTests() {
     const testDir = createTestDir();
     const hooksFile = path.join(testDir, 'hooks.json');
     fs.writeFileSync(hooksFile, JSON.stringify({
-      PreToolUse: [{
-        matcher: 'Write',
-        hooks: [{
-          type: 'command',
-          command: 'echo test',
-          async: 'yes'  // Should be boolean, not string
+      hooks: {
+        PreToolUse: [{
+          matcher: 'Write',
+          hooks: [{
+            type: 'command',
+            command: 'echo test',
+            async: 'yes'  // Should be boolean, not string
+          }]
         }]
-      }]
+      }
     }));
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on non-boolean async');
@@ -2567,19 +2576,21 @@ function runTests() {
     const testDir = createTestDir();
     const hooksFile = path.join(testDir, 'hooks.json');
     fs.writeFileSync(hooksFile, JSON.stringify({
-      PostToolUse: [{
-        matcher: 'Edit',
-        hooks: [{
-          type: 'command',
-          command: 'echo test',
-          timeout: -5  // Must be non-negative
+      hooks: {
+        PostToolUse: [{
+          matcher: 'Edit',
+          hooks: [{
+            type: 'command',
+            command: 'echo test',
+            timeout: -5  // Must be non-negative
+          }]
         }]
-      }]
+      }
     }));
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', hooksFile);
     assert.strictEqual(result.code, 1, 'Should fail on negative timeout');
     assert.ok(result.stderr.includes('timeout'), 'Should mention timeout in error');
-    assert.ok(result.stderr.includes('non-negative'), 'Should mention non-negative');
+    assert.match(result.stderr, /schema: \/hooks\/PostToolUse\/0\/hooks\/0\/timeout must be >= 0/, 'Should identify the non-negative timeout constraint');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -2693,11 +2704,9 @@ function runTests() {
   // ── Round 80: validate-hooks.js legacy array format (lines 115-135) ──
   console.log('\nRound 80: validate-hooks.js (legacy array format):');
 
-  if (test('validates hooks in legacy array format (hooks is an array, not object)', () => {
+  if (test('rejects a wrapped legacy array instead of an event mapping', () => {
     const testDir = createTestDir();
-    // The legacy array format wraps hooks as { hooks: [...] } where the array
-    // contains matcher objects directly. This exercises lines 115-135 of
-    // validate-hooks.js which use "Hook ${i}" error labels instead of "${eventType}[${i}]".
+    // The schema accepts legacy arrays at the root; a hooks envelope needs an event mapping.
     const hooksJson = JSON.stringify({
       hooks: [
         {
@@ -2709,9 +2718,9 @@ function runTests() {
     fs.writeFileSync(path.join(testDir, 'hooks.json'), hooksJson);
 
     const result = runValidatorWithDir('validate-hooks', 'HOOKS_FILE', path.join(testDir, 'hooks.json'));
-    assert.strictEqual(result.code, 0, 'Should pass on valid legacy array format');
-    assert.ok(result.stdout.includes('Validated 1 hook'),
-      `Should report 1 validated matcher, got: ${result.stdout}`);
+    assert.strictEqual(result.code, 1, 'Should reject a wrapped legacy array');
+    assert.match(result.stderr, /schema: \/hooks must be object/, 'Should identify the invalid wrapped value');
+    assert.ok(!result.stdout.includes('Validated'), 'Should not report rejected matchers as validated');
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
@@ -2722,16 +2731,14 @@ function runTests() {
   if (test('accepts Notification and SubagentStop as valid event types', () => {
     const testDir = createTestDir();
     const hooksJson = JSON.stringify({
-      hooks: [
-        {
-          matcher: { type: 'Notification' },
+      hooks: {
+        Notification: [{
           hooks: [{ type: 'command', command: 'echo notification' }]
-        },
-        {
-          matcher: { type: 'SubagentStop' },
+        }],
+        SubagentStop: [{
           hooks: [{ type: 'command', command: 'echo subagent stopped' }]
-        }
-      ]
+        }]
+      }
     });
     fs.writeFileSync(path.join(testDir, 'hooks.json'), hooksJson);
 

@@ -109,6 +109,7 @@ def wait_window(self, title, timeout=ACTION_TIMEOUT):
         dlg = Desktop(backend="uia").window(title=title)
         dlg.wait("visible", timeout=timeout)
         return dlg
+```
 
 ---
 

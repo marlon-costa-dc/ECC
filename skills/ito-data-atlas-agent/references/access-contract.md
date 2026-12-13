@@ -43,4 +43,3 @@ do not reuse the compute device credential as proof of `markets:read` or
 or successful response. If a keyed read is unavailable, continue with documented
 anonymous reads when they satisfy the objective and mark private/keyed access as
 blocked rather than fabricating parity.
-

@@ -142,6 +142,32 @@ commands/ - ${counts.commands} 个斜杠命令
 `);
 }
 
+function writeTrAgents(root, counts) {
+  const dir = path.join(root, 'docs', 'tr');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), [
+    'Bu, yazılım geliştirme için ' + counts.agents + ' özel agent, ' + counts.skills + ' skill, ' + counts.commands + ' command sağlayan bir eklentidir.',
+    '',
+    'agents/ - ' + counts.agents + ' özel subagent',
+    'skills/ - ' + counts.skills + ' iş akışı skillleri ve alan bilgisi',
+    'commands/ - ' + counts.commands + ' slash command',
+    '',
+  ].join('\n'));
+}
+
+function writeKimiReadme(root, counts) {
+  const dir = path.join(root, '.kimi');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'README.md'), [
+    '| Feature | Kimi Support |',
+    '| --- | --- |',
+    '| ' + counts.skills + ' Skills | Skill discovery |',
+    '| ' + counts.agents + ' Agents | Adapter mapping |',
+    '| ' + counts.commands + ' Commands | Skill compatibility |',
+    '',
+  ].join('\n'));
+}
+
 function writeCatalogFixture(root, options = {}) {
   const actualCounts = options.actualCounts || { agents: 1, skills: 1, commands: 1 };
   const documentedCounts = options.documentedCounts || actualCounts;
@@ -161,6 +187,8 @@ function writeCatalogFixture(root, options = {}) {
   writeZhRootReadme(root, documentedCounts);
   writeZhDocsReadme(root, documentedCounts, { unrelatedSkillsCount });
   writeZhAgents(root, documentedCounts, { skillsMinimum });
+  writeTrAgents(root, documentedCounts);
+  writeKimiReadme(root, documentedCounts);
   writePluginMetadata(root, documentedCounts);
 }
 
@@ -229,6 +257,9 @@ function runTests() {
       assert.ok(formatted.includes('README.zh-CN.md quick-start summary'));
       assert.ok(formatted.includes('docs/zh-CN/README.md parity table'));
       assert.ok(formatted.includes('docs/zh-CN/AGENTS.md project structure'));
+      assert.ok(formatted.includes('docs/tr/AGENTS.md summary'));
+      assert.ok(formatted.includes('docs/tr/AGENTS.md project structure'));
+      assert.ok(formatted.includes('.kimi/README.md catalog'));
     } finally {
       cleanupTestDir(testDir);
     }
@@ -252,6 +283,8 @@ function runTests() {
       const agentsDoc = fs.readFileSync(path.join(testDir, 'AGENTS.md'), 'utf8');
       const zhReadme = fs.readFileSync(path.join(testDir, 'docs', 'zh-CN', 'README.md'), 'utf8');
       const zhAgentsDoc = fs.readFileSync(path.join(testDir, 'docs', 'zh-CN', 'AGENTS.md'), 'utf8');
+      const trAgentsDoc = fs.readFileSync(path.join(testDir, 'docs', 'tr', 'AGENTS.md'), 'utf8');
+      const kimiReadme = fs.readFileSync(path.join(testDir, '.kimi', 'README.md'), 'utf8');
       const pluginJson = fs.readFileSync(path.join(testDir, '.claude-plugin', 'plugin.json'), 'utf8');
       const marketplaceJson = fs.readFileSync(path.join(testDir, '.claude-plugin', 'marketplace.json'), 'utf8');
 
@@ -264,6 +297,9 @@ function runTests() {
       assert.ok(zhReadme.includes('| 技能 | 42 | .agents/skills/ |'));
       assert.ok(zhAgentsDoc.includes('提供 1 个专业代理、1+ 项技能、1 条命令'));
       assert.ok(zhAgentsDoc.includes('skills/ - 1+ 个工作流技能和领域知识'));
+      assert.ok(trAgentsDoc.includes('için 1 özel agent, 1 skill, 1 command'));
+      assert.ok(trAgentsDoc.includes('skills/ - 1 iş akışı skillleri ve alan bilgisi'));
+      assert.ok(kimiReadme.includes('| 1 Skills | Skill discovery |'));
       assert.ok(pluginJson.includes('1 agents, 1 skills, 1 legacy command shims'));
       assert.ok(marketplaceJson.includes('1 agents, 1 skills, 1 legacy command shims'));
     } finally {

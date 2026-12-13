@@ -99,5 +99,6 @@ ${XDG_DATA_HOME:-~/.local/share}/ecc-homunculus/
     |   +-- observations.jsonl
     |   +-- observations.archive/
     |   +-- instincts/
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

@@ -1,3 +1,4 @@
+```python
 async def create_user(payload: UserCreate, db: DbDep):
     hashed = bcrypt.hash(payload.password)
     user = User(email=payload.email, hashed_password=hashed)

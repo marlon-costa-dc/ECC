@@ -145,5 +145,6 @@ class Migration(migrations.Migration):
 ```python
 class Migration(migrations.Migration):
     operations = [
+```
 
 > Continued in [`orm-migration-guides-2.md`](orm-migration-guides-2.md)

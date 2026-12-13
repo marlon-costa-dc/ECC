@@ -33,4 +33,3 @@ error and require human review. Authentication failure must never relabel
 cached, fixture, anonymous, or fabricated Itô data as an authenticated result.
 A documented anonymous edge read may still be returned with
 `access_mode: anonymous` and its cache/source headers preserved.
-

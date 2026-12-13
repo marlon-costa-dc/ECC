@@ -134,5 +134,6 @@ services:
     environment: { API_URL: http://api:3000 }
   db:
     image: postgres:18
+```
 
 > Continued in [`uncloud-reference-2.md`](uncloud-reference-2.md)

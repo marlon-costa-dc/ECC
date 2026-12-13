@@ -1,3 +1,4 @@
+```ts
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, z.object({
     id: z.string().uuid(),

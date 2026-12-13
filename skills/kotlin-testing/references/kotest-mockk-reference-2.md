@@ -1,3 +1,4 @@
+```kotlin
         val queries = MutableSharedFlow<String>()
         val results = mutableListOf<List<User>>()
         val job = launch { service.searchUsers(queries).collect { results.add(it) } }

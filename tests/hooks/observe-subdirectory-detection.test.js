@@ -103,6 +103,8 @@ function runObserve({ homeDir, cwd, args = ['post'], extraEnv = {} }) {
       ...process.env,
       HOME: homeDir,
       USERPROFILE: homeDir,
+      XDG_DATA_HOME: '',
+      CLV2_HOMUNCULUS_DIR: '',
       CLAUDE_PROJECT_DIR: '',
       CLAUDE_CODE_ENTRYPOINT: 'cli',
       ECC_HOOK_PROFILE: 'standard',

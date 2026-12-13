@@ -224,9 +224,9 @@ Run these inside Kimi, not in a shell:
 
 | ECC Feature | Kimi CLI Status |
 |-------------|-----------------|
-| 251 Skills | Source catalog; installed selection depends on the adapter or plugin path |
-| 63 Agents | Workflow references and the delegation mapping above; not 63 native registrations |
-| 79 Commands | Source commands; use the available fork skill wrappers |
+| 294 Skills | Source catalog; installed selection depends on the adapter or plugin path |
+| 68 Agents | Workflow references and the delegation mapping above; not 63 native registrations |
+| 94 Commands | Source commands; use the available fork skill wrappers |
 | Hooks | Separate opt-in local installer; verify provider event behavior |
 | Rules | Project instructions and optional session-start integration |
 | MCP Servers | Provider configuration; verify each configured server |

@@ -1,3 +1,4 @@
+```powershell
     $pycFiles | Remove-Item -Force
     Write-Host "  删除 $($pycFiles.Count) 个文件，节省 $([math]::Round($pycSize, 2)) MB"
 } else {
@@ -66,5 +67,6 @@ def analyze_dlls(dist_path: str):
     dist_dir = Path(dist_path)
 
     if not dist_dir.exists():
+```
 
 > Continued in [`summary-7.md`](summary-7.md)

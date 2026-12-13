@@ -5,6 +5,7 @@ const { getInstallTargetAdapter, planInstallTargetScaffold } = require('./instal
 
 const DEFAULT_REPO_ROOT = path.join(__dirname, '../..');
 const SUPPORTED_INSTALL_TARGETS = ['claude', 'claude-project', 'cursor', 'antigravity', 'codex', 'gemini', 'opencode', 'codebuddy', 'joycode', 'qwen', 'zed', 'hermes', 'openclaw', 'kimi'];
+const HIDDEN_SYNTHETIC_SKILL_IDS = new Set(['continuous-learning']);
 const COMPONENT_FAMILY_PREFIXES = {
   baseline: 'baseline:',
   language: 'lang:',
@@ -166,6 +167,7 @@ function listSkillDirectoryIds(repoRoot) {
   return fs.readdirSync(skillsRoot, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name)
+    .filter(skillId => !HIDDEN_SYNTHETIC_SKILL_IDS.has(skillId))
     .sort();
 }
 
@@ -712,6 +714,7 @@ function resolveInstallPlan(options = {}) {
 }
 
 module.exports = {
+  HIDDEN_SYNTHETIC_SKILL_IDS,
   DEFAULT_REPO_ROOT,
   SUPPORTED_INSTALL_TARGETS,
   SUPPORTED_LOCALES,

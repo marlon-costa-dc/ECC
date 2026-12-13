@@ -1,3 +1,4 @@
+```tsx
 export function Modal({ onClose }: { onClose: () => void }) {
   return (
     <>
@@ -141,5 +142,6 @@ import { motion, AnimatePresence } from "motion/react"
 import { springs, motionTokens } from "@/lib/motion-tokens"
 
 export function ExpandingCard({ title, body }: { title: string; body: string }) {
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

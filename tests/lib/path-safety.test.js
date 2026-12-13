@@ -96,11 +96,11 @@ try {
 
   test('returns the same canonical destination that was checked for containment', () => {
     const destination = path.join(root, 'single-canonicalization.txt');
-    const originalRealpathSync = fs.realpathSync;
+    const originalRealpathSync = fs.realpathSync.native;
     let destinationCanonicalizations = 0;
     fs.writeFileSync(destination, 'safe\n');
 
-    fs.realpathSync = function countedRealpathSync(candidatePath, options) {
+    fs.realpathSync.native = function countedRealpathSync(candidatePath, options) {
       if (path.resolve(candidatePath) === path.resolve(destination)) {
         destinationCanonicalizations += 1;
       }
@@ -113,11 +113,79 @@ try {
         originalRealpathSync(destination)
       );
     } finally {
-      fs.realpathSync = originalRealpathSync;
+      fs.realpathSync.native = originalRealpathSync;
     }
 
     assert.strictEqual(destinationCanonicalizations, 1);
   });
+
+  if (process.platform !== 'win32') {
+    test('resolves a parent segment after a symlink for an existing destination', () => {
+      const sourceDir = path.join(root, 'source');
+      const alias = path.join(outside, 'project-source');
+      const destination = path.join(root, 'source-parent.txt');
+      fs.mkdirSync(sourceDir);
+      fs.symlinkSync(sourceDir, alias, 'dir');
+      fs.writeFileSync(destination, 'trusted source\n');
+      const candidate = `${alias}/../source-parent.txt`;
+
+      assert.strictEqual(fs.readFileSync(candidate, 'utf8'), 'trusted source\n');
+      assert.strictEqual(
+        assertWithinTrustedRoot(candidate, root, 'repair'),
+        fs.realpathSync.native(destination)
+      );
+      assert.strictEqual(isWithinRoot(candidate, root), true);
+      assert.strictEqual(isWithinRoot(destination, `${alias}/..`), true);
+    });
+
+    test('resolves a parent segment after a symlink before appending a future destination', () => {
+      const sourceDir = path.join(root, 'future-source');
+      const alias = path.join(outside, 'future-project-source');
+      fs.mkdirSync(sourceDir);
+      fs.symlinkSync(sourceDir, alias, 'dir');
+      const candidate = `${alias}/../new/nested/source.js`;
+
+      assert.strictEqual(fs.existsSync(candidate), false);
+      assert.strictEqual(
+        assertWithinTrustedRoot(candidate, root, 'write'),
+        path.join(fs.realpathSync.native(root), 'new', 'nested', 'source.js')
+      );
+      assert.strictEqual(isWithinRoot(candidate, root), true);
+      assert.strictEqual(fs.existsSync(candidate), false);
+    });
+
+    test('refuses an existing destination reached outside the root through a symlink parent', () => {
+      const outsideDir = path.join(outside, 'nested');
+      const alias = path.join(root, 'outside-nested');
+      fs.mkdirSync(outsideDir);
+      fs.symlinkSync(outsideDir, alias, 'dir');
+      fs.writeFileSync(path.join(outside, 'protected.txt'), 'outside source\n');
+      const candidate = `${alias}/../protected.txt`;
+
+      assert.strictEqual(fs.readFileSync(candidate, 'utf8'), 'outside source\n');
+      assert.strictEqual(isWithinRoot(candidate, root), false);
+      assert.throws(
+        () => assertWithinTrustedRoot(candidate, root, 'uninstall'),
+        /outside the install root/
+      );
+    });
+
+    test('refuses a future destination reached outside the root through a symlink parent', () => {
+      const outsideDir = path.join(outside, 'future-nested');
+      const alias = path.join(root, 'future-outside-nested');
+      fs.mkdirSync(outsideDir);
+      fs.symlinkSync(outsideDir, alias, 'dir');
+      const candidate = `${alias}/../new/nested/untrusted.js`;
+
+      assert.strictEqual(fs.existsSync(candidate), false);
+      assert.strictEqual(isWithinRoot(candidate, root), false);
+      assert.throws(
+        () => assertWithinTrustedRoot(candidate, root, 'write'),
+        /outside the install root/
+      );
+      assert.strictEqual(fs.existsSync(candidate), false);
+    });
+  }
 
   test('refuses an absolute path outside the root', () => {
     const evil = path.join(outside, 'PWNED.txt');

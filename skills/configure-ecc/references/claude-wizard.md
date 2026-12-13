@@ -85,4 +85,3 @@ Show exactly one confirmation summary containing the planned action, one scope,
 one hook mode, marketplace action, and any source-to-destination migration.
 Ask one yes/no question. Do not run a bare interactive `ecc setup` through a
 harness shell tool because that shell is commonly non-TTY.
-

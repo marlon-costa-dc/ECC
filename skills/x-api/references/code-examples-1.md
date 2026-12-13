@@ -155,5 +155,6 @@ import time
 
 remaining = int(resp.headers.get("x-rate-limit-remaining", 0))
 if remaining < 5:
+```
 
 > Continued in [`code-examples-2.md`](code-examples-2.md)

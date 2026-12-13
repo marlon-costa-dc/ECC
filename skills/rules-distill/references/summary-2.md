@@ -1,3 +1,4 @@
+```
 Evidence: parallel-subagent-batch-merge, llm-social-agent-anti-pattern, llm-memory-trust-boundary
 Violation risk: Format drift, type mismatch, or syntax errors in LLM output crash downstream processing
 Draft:

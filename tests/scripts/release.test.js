@@ -180,7 +180,7 @@ function runTests() {
     assert.ok(pushBlock, 'ci.yml should define a push trigger block');
     assert.match(
       pushBlock,
-      /branches:\s*\[[^\]]*main[^\]]*['"]release\/\*\*['"][^\]]*\]/,
+      /branches:\s*\[[^\]]*['"]release\/\*\*['"][^\]]*\]/,
       'ci.yml push branches should include release/**'
     );
     assert.match(

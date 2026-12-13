@@ -305,14 +305,13 @@
     {
       "id": "workflow-quality",
       "kind": "skills",
-      "description": "Evaluation, TDD, verification, compaction, learning, and cross-harness memory skills, including the legacy continuous-learning v1 path. The unified-memory workflow requires the separately installed ecc-universal CLI runtime.",
+      "description": "Evaluation, TDD, verification, compaction, learning, and cross-harness memory skills, using the canonical continuous-learning-v2 instinct workflow. The unified-memory workflow requires the separately installed ecc-universal CLI runtime.",
       "paths": [
         "skills/agent-sort",
         "skills/agent-introspection-debugging",
         "skills/ai-regression-testing",
         "skills/configure-ecc",
         "skills/code-tour",
-        "skills/continuous-learning",
         "skills/continuous-learning-v2",
         "skills/council",
         "skills/dev-team",
@@ -351,7 +350,14 @@
         "skills/repo-scan",
         "skills/rules-distill",
         "skills/santa-method",
-        "skills/git-workflow"
+        "skills/git-workflow",
+        "skills/claude-automation-recommender",
+        "skills/ecc-build-fix",
+        "skills/ecc-code-review",
+        "skills/ecc-plan",
+        "skills/ecc-session-start",
+        "skills/skill-creator",
+        "skills/test-driven-development"
       ],
       "targets": [
         "claude",
@@ -433,7 +439,8 @@
         "skills/healthcare-cdss-patterns",
         "skills/healthcare-emr-patterns",
         "skills/healthcare-eval-harness",
-        "skills/safety-guard"
+        "skills/safety-guard",
+        "skills/ecc-security-scan"
       ],
       "targets": [
         "claude",

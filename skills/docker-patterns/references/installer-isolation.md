@@ -32,4 +32,3 @@ Do not claim that a Linux container validates macOS or Windows behavior.
 - Default to a dry run and whitelist only the explicit `dry-run`, `install`,
   `plugin`, and `shell` modes.
 - Use argument arrays or `spawnSync(..., { shell: false })` for cross-platform runners. Never interpolate project paths into a shell command.
-

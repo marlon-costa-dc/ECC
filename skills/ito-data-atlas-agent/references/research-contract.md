@@ -21,7 +21,6 @@ Use four lanes:
 - `ito-basket-compare` for user knowledge-base matching.
 - `prediction-market-risk-review` before any execution-capable integration.
 
-
 Source: [ECC live-read correction](https://github.com/affaan-m/ECC/commit/4162cc1fc22621363b0156df57efa32c2df4efa0).
 ## Research workflow
 

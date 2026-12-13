@@ -1,3 +1,4 @@
+```python
     now = int(time.time() * 1000)
     return bool(sliding_window(keys=[key], args=[now, 60000, 100]))
 ```

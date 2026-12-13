@@ -129,5 +129,6 @@ class UserEntity(id: EntityID<UUID>) : UUIDEntity(id) {
     val orders by OrderEntity referrersOn OrdersTable.userId
 
     fun toModel(): User = User(
+```
 
 > Continued in [`exposed-reference-2.md`](exposed-reference-2.md)

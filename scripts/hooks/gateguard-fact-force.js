@@ -25,6 +25,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { realpathNearestExisting } = require('../lib/path-safety');
 const { extractCommandSubstitutions, extractSubshellGroups, extractBraceGroups } = require('../lib/shell-substitution');
 
 // Session state — scoped per session to avoid cross-session races.
@@ -982,6 +983,21 @@ function isClaudeSettingsPath(filePath) {
   return /(^|\/)\.claude\/settings(?:\.[^/]+)?\.json$/.test(normalized);
 }
 
+// Scratch notes have no source-code contract; files in the active project do.
+function isScratchPath(filePath) {
+  let normalized;
+  let project;
+  try {
+    normalized = normalizeForMatch(realpathNearestExisting(filePath));
+    project = normalizeForMatch(realpathNearestExisting(process.env.CLAUDE_PROJECT_DIR || process.cwd())).replace(/\/+$/, '');
+  } catch (error) {
+    process.stderr.write(`[GateGuard] Cannot resolve scratch boundary: ${sanitizePath(error.message)}\n`);
+    return false;
+  }
+  if (normalized === project || normalized.startsWith(`${project}/`)) return false;
+  return /^\/(?:private\/)?(?:var\/)?tmp\//.test(normalized) || /\/\.claude\/projects\/[^/]+\/memory\//.test(normalized);
+}
+
 function isReadOnlyGitIntrospection(command) {
   const trimmed = String(command || '').trim();
   if (!trimmed || /[\r\n;&|><`$()]/.test(trimmed)) {
@@ -1191,7 +1207,7 @@ function run(rawInput) {
 
   if (toolName === 'Edit' || toolName === 'Write') {
     const filePath = toolInput.file_path || '';
-    if (!filePath || isClaudeSettingsPath(filePath) || isExemptPath(filePath)) {
+    if (!filePath || isClaudeSettingsPath(filePath) || isScratchPath(filePath) || isExemptPath(filePath)) {
       return rawInput; // allow
     }
 
@@ -1222,7 +1238,7 @@ function run(rawInput) {
     const edits = toolInput.edits || [];
     for (const edit of edits) {
       const filePath = edit.file_path || '';
-      if (filePath && !isClaudeSettingsPath(filePath) && !isExemptPath(filePath) && !isChecked(filePath)) {
+      if (filePath && !isClaudeSettingsPath(filePath) && !isScratchPath(filePath) && !isExemptPath(filePath) && !isChecked(filePath)) {
         const { ok, denials } = markCheckedAndCountDenial(filePath);
         if (!ok) {
           return allowWithStateWarning();

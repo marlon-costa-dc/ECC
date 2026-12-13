@@ -105,5 +105,6 @@ Skills scanned: 56 | Rules: 22 files | Candidates: 4
 
 ### 1. LLM Output Validation
 Verdict: New Section in coding-style.md
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

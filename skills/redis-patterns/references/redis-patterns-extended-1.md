@@ -124,5 +124,6 @@ sliding_window = r.register_script(open('sliding_window.lua').read())
 
 def allow_request(user_id: int) -> bool:
     key = f"ratelimit:sliding:{user_id}"
+```
 
 > Continued in [`redis-patterns-extended-2.md`](redis-patterns-extended-2.md)

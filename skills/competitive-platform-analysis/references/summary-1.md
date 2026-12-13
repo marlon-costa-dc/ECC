@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 For each candidate, capture these axes — they decide both inclusion and tier:
 
 - **Size / model** — solo, micro-studio (2–8), boutique (sub-30), mid-size

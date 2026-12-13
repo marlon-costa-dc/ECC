@@ -1,6 +1,6 @@
 # Claude setup: apply and verify
 
-### 4. Apply the explicit choices
+## 4. Apply the explicit choices
 
 After confirmation, rerun the same route without `--dry-run`. Keep every choice
 explicit and request JSON so success can be checked deterministically:
@@ -17,7 +17,7 @@ npx --yes --package ecc-universal ecc setup --mode claude-plugin \
   --scope <scope> --hooks <hooks> [--move-scope] --yes --json
 ```
 
-### 5. Verify, then render the welcome
+## 5. Verify, then render the welcome
 
 Require a zero exit status and a setup result whose `scope` and `hooks` equal
 the selected values. Then independently run:
@@ -43,4 +43,3 @@ Render the welcome exactly once. On failure, dry-run, cancellation, a scope or
 hook mismatch, or unverifiable state, do not render it; report the error and
 recovery instead. After verified changes, tell the user to run
 `/reload-plugins` or restart Claude Code.
-

@@ -1,6 +1,6 @@
 # ECC installer harness workflow
 
-### Exercise the ECC Plugin Setup Harness
+## Exercise the ECC Plugin Setup Harness
 
 Use `docker/plugin-setup/compose.yaml` as the reference implementation. It provides:
 
@@ -52,4 +52,3 @@ The harness rejects an empty plan, a non-`claude-project` target, any operation
 outside `/workspace/project/.claude`, or any dry run that creates the target
 directory. `install` performs the isolated apply twice, checks its managed
 install state, lists the installed target, and runs `doctor`.
-

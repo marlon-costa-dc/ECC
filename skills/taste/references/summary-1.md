@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 1. **Taste is the last layer, and it must be decided first.** `video-editing` correctly
    says taste is the final human pass. The trap: if you only decide taste at the end, every
    generation and cut upstream was a guess. Pick the direction *before* the first prompt,

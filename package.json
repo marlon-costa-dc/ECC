@@ -421,6 +421,14 @@
     "skills/uncloud/",
     "skills/vite-patterns/",
     "the-security-guide.md",
+    "skills/claude-automation-recommender/",
+    "skills/ecc-build-fix/",
+    "skills/ecc-code-review/",
+    "skills/ecc-plan/",
+    "skills/ecc-security-scan/",
+    "skills/ecc-session-start/",
+    "skills/skill-creator/",
+    "skills/test-driven-development/",
     "!**/__pycache__/**",
     "!**/*.pyc",
     "!**/*.pyo",
@@ -466,7 +474,8 @@
     "build:opencode": "node scripts/build-opencode.js",
     "prepack": "npm run build:opencode",
     "dashboard": "python3 ./ecc_dashboard.py",
-    "dashboard:web": "node scripts/dashboard-web.js"
+    "dashboard:web": "node scripts/dashboard-web.js",
+    "test:ai-hub": "ai-hub mcp --action doctor && ai-hub validate-agent-mcp-detection"
   },
   "dependencies": {
     "@iarna/toml": "2.2.5",

@@ -1,6 +1,6 @@
 # ECC installer session lifecycle
 
-### Start, Open, Reconnect, and Clean Up a Named Session
+## Start, Open, Reconnect, and Clean Up a Named Session
 
 Start a detached container without `--rm` so leaving a terminal does not remove
 the session:
@@ -77,6 +77,5 @@ docker compose -p ecc-plugin-debian-test \
 docker compose -p ecc-plugin-ubuntu-test \
   -f docker/plugin-setup/compose.yaml down --remove-orphans
 ```
-
 
 Source: [ECC harness guidance](https://github.com/affaan-m/ECC/blob/2d1e64b3596da9957f518adf227db9767fedb914/skills/docker-patterns/SKILL.md), limited to the services and scripts present in this fork.

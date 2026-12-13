@@ -2111,19 +2111,15 @@ function runTests() {
     passed++;
   else failed++;
 
-  // --- Scratch-path exemption (/tmp + Claude memory dir) ---
+  // --- Scratch paths: /tmp and Claude memory bypass the fact-forcing gate ---
   clearState();
   if (
-    test('allows Edit on /tmp scratch path without gating', () => {
+    test('exempts Edit on a /tmp scratch path', () => {
       const result = runHook({ tool_name: 'Edit', tool_input: { file_path: '/tmp/scratch-note.md', old_string: 'a', new_string: 'b' } });
       assert.strictEqual(result.code, 0, 'exit code should be 0');
       const output = parseOutput(result.stdout);
       assert.ok(output, 'should produce JSON output');
-      if (output.hookSpecificOutput) {
-        assert.notStrictEqual(output.hookSpecificOutput.permissionDecision, 'deny', 'scratch /tmp path must not be gated');
-      } else {
-        assert.strictEqual(output.tool_name, 'Edit', 'pass-through should preserve input');
-      }
+      assert.ok(!output.hookSpecificOutput || output.hookSpecificOutput.permissionDecision !== 'deny', 'scratch paths bypass fact-forcing');
     })
   )
     passed++;
@@ -2131,16 +2127,12 @@ function runTests() {
 
   clearState();
   if (
-    test('allows Write on Claude memory scratch dir without gating', () => {
+    test('exempts Write on a Claude memory scratch dir', () => {
       const result = runHook({ tool_name: 'Write', tool_input: { file_path: '/home/u/.claude/projects/proj/memory/MEMORY.md', content: 'x' } });
       assert.strictEqual(result.code, 0, 'exit code should be 0');
       const output = parseOutput(result.stdout);
       assert.ok(output, 'should produce JSON output');
-      if (output.hookSpecificOutput) {
-        assert.notStrictEqual(output.hookSpecificOutput.permissionDecision, 'deny', 'memory scratch path must not be gated');
-      } else {
-        assert.strictEqual(output.tool_name, 'Write', 'pass-through should preserve input');
-      }
+      assert.ok(!output.hookSpecificOutput || output.hookSpecificOutput.permissionDecision !== 'deny', 'memory paths bypass fact-forcing');
     })
   )
     passed++;
@@ -2158,6 +2150,95 @@ function runTests() {
   else failed++;
 
   // --- Exempt globs: GATEGUARD_EXEMPT_GLOBS skips first-touch fact-forcing ---
+  for (const [filePath, projectDir] of [
+    ['/tmp/project/src/app.js', '/tmp/project'],
+    ['/private/tmp/project/src/app.js', '/private/tmp/project'],
+    ['/tmp/../home/u/repo/app.js', '/home/u/repo'],
+    ['/home/u/.claude/projects/proj/memory/../app.js', '/home/u/repo']
+  ]) {
+    clearState();
+    if (
+      test(`gates source paths outside the scratch boundary: ${filePath}`, () => {
+        const result = runHook(
+          { tool_name: 'Edit', tool_input: { file_path: filePath, old_string: 'a', new_string: 'b' } },
+          { CLAUDE_PROJECT_DIR: projectDir }
+        );
+        const output = parseOutput(result.stdout);
+        assert.strictEqual(output.hookSpecificOutput.permissionDecision, 'deny');
+      })
+    )
+      passed++;
+    else failed++;
+  }
+
+  for (const [toolName, targetName, projectName] of [
+    ['Edit', 'alias', 'project'],
+    ['Edit', 'project', 'alias'],
+    ['Write', 'alias', 'project']
+  ]) {
+    clearState();
+    if (
+      test(`gates ${toolName} through a real project symlink (${targetName} to ${projectName})`, () => {
+        const fixtureRoot = fs.mkdtempSync(path.join(process.platform === 'win32' ? tmpRoot : '/tmp', 'gateguard-symlink-'));
+        try {
+          const projectDir = path.join(fixtureRoot, 'project');
+          const aliasDir = path.join(fixtureRoot, 'alias');
+          fs.mkdirSync(path.join(projectDir, 'src'), { recursive: true });
+          fs.writeFileSync(path.join(projectDir, 'src', 'app.js'), 'const value = 1;\n');
+          fs.symlinkSync(projectDir, aliasDir, process.platform === 'win32' ? 'junction' : 'dir');
+          const relativeTarget = toolName === 'Write' ? path.join('new', 'nested', 'app.js') : path.join('src', 'app.js');
+          const filePath = path.join(fixtureRoot, targetName, relativeTarget);
+          if (toolName === 'Write') assert.ok(!fs.existsSync(filePath), 'Write target must not exist before validation');
+
+          const result = runHook({
+            tool_name: toolName,
+            tool_input: { file_path: filePath, old_string: '1', new_string: '2', content: 'const value = 2;\n' }
+          }, { CLAUDE_PROJECT_DIR: path.join(fixtureRoot, projectName) });
+          assert.strictEqual(result.code, 0, result.stderr);
+          const output = parseOutput(result.stdout);
+          assert.ok(output, 'Should produce JSON output');
+          assert.strictEqual(output.hookSpecificOutput.permissionDecision, 'deny', 'A project alias must not become scratch space');
+          if (toolName === 'Write') assert.ok(!fs.existsSync(filePath), 'Validation must not create the target');
+        } finally {
+          fs.rmSync(fixtureRoot, { recursive: true, force: true });
+        }
+      })
+    )
+      passed++;
+    else failed++;
+  }
+
+  if (process.platform !== 'win32') {
+    clearState();
+    if (
+      test('gates a POSIX source path whose parent segment follows a symlink', () => {
+        const fixtureRoot = fs.mkdtempSync('/tmp/gateguard-symlink-parent-');
+        try {
+          const projectDir = path.join(fixtureRoot, 'project');
+          fs.mkdirSync(path.join(projectDir, 'src'), { recursive: true });
+          fs.writeFileSync(path.join(projectDir, 'app.js'), 'const value = 1;\n');
+          fs.symlinkSync(path.join(projectDir, 'src'), path.join(fixtureRoot, 'alias'), 'dir');
+          const filePath = `${fixtureRoot}/alias/../app.js`;
+          assert.strictEqual(fs.readFileSync(filePath, 'utf8'), 'const value = 1;\n', 'The filesystem must resolve the target inside the project');
+
+          const result = runHook({
+            tool_name: 'Edit',
+            tool_input: { file_path: filePath, old_string: '1', new_string: '2' }
+          }, { CLAUDE_PROJECT_DIR: projectDir });
+          assert.strictEqual(result.code, 0, result.stderr);
+          const output = parseOutput(result.stdout);
+          assert.ok(output, 'Should produce JSON output');
+          assert.ok(output.hookSpecificOutput, 'A filesystem-confirmed source path must receive a gate decision');
+          assert.strictEqual(output.hookSpecificOutput.permissionDecision, 'deny', 'Lexical parent normalization must not exempt a real project file');
+        } finally {
+          fs.rmSync(fixtureRoot, { recursive: true, force: true });
+        }
+      })
+    )
+      passed++;
+    else failed++;
+  }
+
   clearState();
   if (
     test('exempts an Edit whose path matches GATEGUARD_EXEMPT_GLOBS', () => {

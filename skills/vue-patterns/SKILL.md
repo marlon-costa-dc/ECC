@@ -79,4 +79,3 @@ src/
 ### Presentational vs Container
 
 > **Extended guidance**: see `references/summary-*.md` for the full content that exceeded the Waza token budget.
-

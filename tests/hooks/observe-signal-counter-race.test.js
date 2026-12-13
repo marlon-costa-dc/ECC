@@ -68,10 +68,7 @@ const observeShPath = path.join(repoRoot, 'skills', 'continuous-learning-v2', 'h
 
 const isWindows = process.platform === 'win32';
 const hasPython = !isWindows && spawnSync('python3', ['--version']).status === 0;
-// When the runner has flock the lock is exact (blocking, kernel auto-release);
-// without it observe.sh uses a best-effort mkdir spin that may drop at most one
-// increment under pathological contention.
-const hasFlock = !isWindows && spawnSync('bash', ['-c', 'command -v flock']).status === 0;
+// Both platform lock implementations serialize the counter with a bounded wait.
 
 // Build a self-contained observe.sh sandbox (stub detect-project.sh +
 // homunculus-dir.sh, SKILL_ROOT patched to the sandbox) and return its paths.
@@ -129,7 +126,7 @@ function buildSandbox() {
 }
 
 // Run observe.sh once against the sandbox. Resolves when the process exits.
-function runObserve(testObserve, projectDir) {
+function runObserve(testObserve, projectDir, extraEnv = {}) {
   const input = JSON.stringify({
     tool_name: 'Read',
     tool_input: { file_path: '/tmp/test.txt' },
@@ -147,7 +144,8 @@ function runObserve(testObserve, projectDir) {
         CLAUDE_PROJECT_DIR: projectDir,
         // Reset threshold far above the invocation count, so no reset fires and
         // the final counter equals the number of invocations.
-        ECC_OBSERVER_SIGNAL_EVERY_N: '100000'
+        ECC_OBSERVER_SIGNAL_EVERY_N: '100000',
+        ...extraEnv
       },
       stdio: ['pipe', 'ignore', 'pipe']
     });
@@ -192,8 +190,8 @@ test('observe.sh uses a lock around the throttle-counter update', () => {
     'observe.sh should define a lock for the signal counter'
   );
   assert.ok(
-    /flock 8\b/.test(content) || /mkdir "\$SIGNAL_COUNTER_LOCK"/.test(content),
-    'observe.sh should acquire the counter lock via flock or an atomic mkdir'
+    /flock(?: -w \d+)? 8\b/.test(content),
+    'observe.sh should acquire the counter lock, with a bounded wait when configured'
   );
 });
 
@@ -232,23 +230,7 @@ async function runConcurrent() {
     await Promise.all(runs);
     const counter = readCounter(projectDir);
     assert.notStrictEqual(counter, null, 'counter file should exist after concurrent runs');
-    if (hasFlock) {
-      // flock serializes every invocation, so no increment is ever lost. The
-      // pre-fix unlocked code drops increments under this same contention.
-      assert.strictEqual(
-        counter,
-        K,
-        `with flock the counter must be exactly ${K}, got ${counter}`
-      );
-    } else {
-      // mkdir fallback is best-effort: it may drop at most one increment if its
-      // bounded spin is exhausted, but never the multi-increment loss the
-      // unlocked code exhibited.
-      assert.ok(
-        counter >= K - 1,
-        `mkdir fallback should keep the counter >= ${K - 1}, got ${counter}`
-      );
-    }
+    assert.strictEqual(counter, K, `the OS lock must preserve all ${K} increments, got ${counter}`);
   } finally {
     cleanupDir(testDir);
   }
@@ -258,6 +240,35 @@ async function runConcurrent() {
   if (!isWindows && hasPython) {
     await asyncTest('sequential invocations increment the counter exactly once each', runSequential);
     await asyncTest('concurrent invocations never lose a counter increment', runConcurrent);
+    await asyncTest('reports a real counter write failure after preserving the observation', async () => {
+      const projectDir = createTempDir();
+      try {
+        fs.mkdirSync(path.join(projectDir, '.observer-signal-counter'));
+        await assert.rejects(
+          runObserve(observeShPath, projectDir, { CLV2_HOMUNCULUS_DIR: projectDir }),
+          /failed code=1[\s\S]*\.observer-signal-counter/
+        );
+        assert.ok(fs.statSync(path.join(projectDir, 'observations.jsonl')).size > 0);
+      } finally {
+        cleanupDir(projectDir);
+      }
+    });
+    for (const interval of ['invalid', '0']) {
+      await asyncTest(`rejects invalid signal interval ${interval}`, async () => {
+        const projectDir = createTempDir();
+        try {
+          await assert.rejects(
+            runObserve(observeShPath, projectDir, {
+              CLV2_HOMUNCULUS_DIR: projectDir,
+              ECC_OBSERVER_SIGNAL_EVERY_N: interval
+            }),
+            /failed code=1[\s\S]*ECC_OBSERVER_SIGNAL_EVERY_N/
+          );
+        } finally {
+          cleanupDir(projectDir);
+        }
+      });
+    }
   } else {
     console.log('  - skipping shell-execution tests (requires non-Windows + python3)');
   }

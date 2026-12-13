@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
-
 from scripts.runner import _setup_sandbox, run_scenario
 
 
@@ -44,7 +43,7 @@ class TestSetupSandboxSkipsShellBuiltins:
             _setup_sandbox(tmp_path, scenario)
 
         # git init runs once; "cd subdir" must NOT be passed to subprocess
-        assert ["git", "init"] in called_args
+        assert any(args[0] == "git" and args[-1] == "init" for args in called_args)
         assert ["cd", "subdir"] not in called_args
 
     def test_skips_pushd_popd(self, tmp_path):
@@ -64,20 +63,13 @@ class TestSetupSandboxSkipsShellBuiltins:
         assert ["pushd", "dir"] not in called_args
         assert ["popd"] not in called_args
 
-    def test_tolerates_missing_executable(self, tmp_path):
-        """A scenario referencing an unavailable tool must not crash setup."""
+    def test_rejects_unknown_executable(self, tmp_path):
+        """An unavailable and unapproved tool must stop setup before execution."""
         scenario = _FakeScenario(
             id="t3",
             setup_commands=("nonexistent-tool-xyz arg",),
         )
-
-        def fake_run(args, **kwargs):
-            if args[0] == "nonexistent-tool-xyz":
-                raise FileNotFoundError(2, "No such file or directory")
-            return subprocess.CompletedProcess(args=args, returncode=0)
-
-        with patch("scripts.runner.subprocess.run", side_effect=fake_run):
-            # Must NOT raise — missing tools are skipped, not fatal
+        with pytest.raises(ValueError, match="Unsafe sandbox setup command"):
             _setup_sandbox(tmp_path, scenario)
 
     def test_real_commands_still_run(self, tmp_path):

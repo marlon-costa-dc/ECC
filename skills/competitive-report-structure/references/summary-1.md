@@ -1,5 +1,7 @@
 # Extended guidance
 
+## Report sections (continued)
+
 Define the category and map it. Use a **multi-axis map** — at minimum a 2×2
 (e.g., *brand-led <-> capability-led* × *boutique <-> enterprise-scale*), and
 ideally the **client's tension plot** from `benchmark-methodology` as the

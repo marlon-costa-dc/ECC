@@ -1,3 +1,4 @@
+```python
         relative_path = dll.relative_to(dist_dir)
         location = str(relative_path.parent) if relative_path.parent != Path('.') else "根目录"
         print(f"{size_mb:10.2f}  {dll.name:<30}  {location}")

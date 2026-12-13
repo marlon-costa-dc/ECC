@@ -1,3 +1,4 @@
+```python
     reset = int(resp.headers.get("x-rate-limit-reset", 0))
     wait = max(0, reset - int(time.time()))
     print(f"Rate limit approaching. Resets in {wait}s")

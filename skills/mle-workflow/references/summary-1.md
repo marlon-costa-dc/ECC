@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 | ID | Common MLE task | ECC path | Output | Pipeline lanes covered |
 |----|-----------------|----------|--------|------------------------|
 | MLE-01 | Frame an ambiguous prediction, ranking, recommender, classifier, embedding, or forecast capability | `product-capability`, `plan`, `architecture-decision-records`, `mle-workflow` | Iteration Compact naming who cares, Decision owner, metric, Unacceptable mistakes, assumptions, and first experiment | product contract, stakeholder loss, risk, rollout |

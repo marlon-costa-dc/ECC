@@ -37,4 +37,3 @@ This skill targets advanced size/startup optimization — not basic one-file "sc
 ## 核心理念
 
 > **Extended guidance**: see `references/summary-*.md` for the full content that exceeded the Waza token budget.
-

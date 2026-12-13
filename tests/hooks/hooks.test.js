@@ -174,7 +174,7 @@ function runShellScript(scriptPath, args = [], input = '', env = {}, cwd = proce
   return new Promise((resolve, reject) => {
     const proc = spawn('bash', [toBashPath(scriptPath), ...args], {
       cwd,
-      env: { ...process.env, ...env },
+      env: { ...process.env, XDG_DATA_HOME: '', CLV2_HOMUNCULUS_DIR: '', ...env },
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
@@ -3318,11 +3318,13 @@ async function runTests() {
 
         const shellCommand = [`cd "${toBashPath(repoDir)}"`, `source "${toBashPath(detectProjectPath)}" >/dev/null 2>&1`, 'printf "%s\\n" "$PROJECT_ID"', 'printf "%s\\n" "$PROJECT_DIR"'].join('; ');
 
-        const proc = spawn('bash', ['-lc', shellCommand], {
+        const proc = spawn('bash', ['-c', shellCommand], {
           env: {
             ...process.env,
             HOME: homeDir,
             USERPROFILE: homeDir,
+            XDG_DATA_HOME: '',
+            CLV2_HOMUNCULUS_DIR: '',
             CLAUDE_PROJECT_DIR: ''
           },
           stdio: ['ignore', 'pipe', 'pipe']

@@ -132,5 +132,6 @@ class CoroutineServiceTest : FunSpec({
 test("searchUsers debounces input") {
     runTest {
         val service = SearchService()
+```
 
 > Continued in [`kotest-mockk-reference-2.md`](kotest-mockk-reference-2.md)

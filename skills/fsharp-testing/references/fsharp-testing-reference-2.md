@@ -1,3 +1,4 @@
+```fsharp
       SendNotification = fun _ -> Task.CompletedTask }
 
 [<Fact>]

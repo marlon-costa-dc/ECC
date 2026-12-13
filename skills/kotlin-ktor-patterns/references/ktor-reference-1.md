@@ -161,5 +161,6 @@ fun Route.chatRoutes() {
     webSocket("/chat") {
         val thisConnection = Connection(this)
         connections += thisConnection
+```
 
 > Continued in [`ktor-reference-2.md`](ktor-reference-2.md)

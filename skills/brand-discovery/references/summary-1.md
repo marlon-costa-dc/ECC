@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 Apply these rules throughout every module:
 
 1. **One question at a time.** Never present a list of questions.

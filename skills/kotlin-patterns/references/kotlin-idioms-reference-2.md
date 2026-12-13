@@ -1,3 +1,4 @@
+```kotlin
     .filter { it.isActive }
     .map { it.email }
     .take(10)

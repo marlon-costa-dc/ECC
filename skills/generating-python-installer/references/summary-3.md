@@ -1,3 +1,4 @@
+```
 unittest,test,pytest,_pytest,doctest,pdb,pdbpp,
 setuptools,pip,distutils,pkg_resources,
 email.mime,http.server,xmlrpc,pydoc
@@ -88,5 +89,6 @@ if exist build rd /s /q build
 echo.
 echo [2/4] Nuitka 编译中（应用 参考项目优化策略）...
 echo - CPU 核心: %CPU_CORES% (使用 %BUILD_JOBS% 线程)
+```
 
 > Continued in [`summary-4.md`](summary-4.md)

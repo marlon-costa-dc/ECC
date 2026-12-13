@@ -1,3 +1,4 @@
+```python
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
@@ -116,5 +117,6 @@ async def client(db_session: AsyncSession):
 ```python
 # Bad: business logic inside route handlers
 @router.post("/users/")
+```
 
 > Continued in [`fastapi-patterns-3.md`](fastapi-patterns-3.md)

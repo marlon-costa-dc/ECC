@@ -1,3 +1,4 @@
+```python
 class Product(models.Model):
     objects = ProductQuerySet.as_manager()
 
@@ -133,5 +134,6 @@ class RequestLoggingMiddleware(MiddlewareMixin):
     def process_response(self, request, response):
         if hasattr(request, 'start_time'):
             duration = time.time() - request.start_time
+```
 
 > Continued in [`django-patterns-3.md`](django-patterns-3.md)

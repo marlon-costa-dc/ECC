@@ -59,4 +59,3 @@ this and knows what to do. No methodology here.
 ### 2. Market landscape & category framing
 
 > **Extended guidance**: see `references/summary-*.md` for the full content that exceeded the Waza token budget.
-

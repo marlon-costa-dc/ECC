@@ -136,5 +136,6 @@ function Modal({ isOpen, onClose, title, children }: ModalProps) {
          tabIndex={-1} onKeyDown={e => e.key === 'Escape' && onClose()}>
       <h2 id="modal-title">{title}</h2>
       {children}
+```
 
 > Continued in [`a11y-recipes-2.md`](a11y-recipes-2.md)

@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 坚持 **"Nuitka 文件夹模式(dist) + Inno Setup 封装"** 方案。拒绝单文件版，拒绝黑窗。
 
 ---

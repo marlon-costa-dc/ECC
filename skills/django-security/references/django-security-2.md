@@ -1,3 +1,4 @@
+```python
         response['X-Content-Type-Options'] = 'nosniff'
         response['X-Frame-Options'] = 'DENY'
         response['Content-Security-Policy'] = "default-src 'self'"

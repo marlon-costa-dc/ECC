@@ -1,3 +1,4 @@
+```python
         if re.search(r"transport\s+input\s+.*telnet", block, re.I):
             issues.append("VTY allows Telnet; require SSH only.")
         if not re.search(r"\baccess-class\s+\S+\s+in\b", block, re.I):

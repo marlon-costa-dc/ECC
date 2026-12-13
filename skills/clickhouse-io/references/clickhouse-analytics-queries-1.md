@@ -155,5 +155,6 @@ SELECT
     countIf(step = 'viewed_market') AS viewed,
     countIf(step = 'clicked_trade') AS clicked,
     countIf(step = 'completed_trade') AS completed,
+```
 
 > Continued in [`clickhouse-analytics-queries-2.md`](clickhouse-analytics-queries-2.md)

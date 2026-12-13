@@ -1,3 +1,4 @@
+```tsx
   const [expanded, setExpanded] = useState(false)
 
 return (

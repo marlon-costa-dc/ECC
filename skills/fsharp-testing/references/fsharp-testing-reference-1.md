@@ -124,5 +124,6 @@ Prefer function stubs for record-of-functions dependencies:
 let createTestDeps () =
     { FindOrder = fun id -> task { return Map.tryFind id testData }
       SaveOrder = fun order -> task { savedOrders <- order :: savedOrders }
+```
 
 > Continued in [`fsharp-testing-reference-2.md`](fsharp-testing-reference-2.md)

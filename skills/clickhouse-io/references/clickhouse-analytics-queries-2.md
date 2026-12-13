@@ -1,3 +1,4 @@
+```sql
     round(clicked / viewed * 100, 2) AS view_to_click_rate,
     round(completed / clicked * 100, 2) AS click_to_completion_rate
 FROM (

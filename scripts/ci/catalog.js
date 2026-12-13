@@ -21,6 +21,8 @@ const AGENTS_PATH = path.join(ROOT, 'AGENTS.md');
 const README_ZH_CN_PATH = path.join(ROOT, 'README.zh-CN.md');
 const DOCS_ZH_CN_README_PATH = path.join(ROOT, 'docs', 'zh-CN', 'README.md');
 const DOCS_ZH_CN_AGENTS_PATH = path.join(ROOT, 'docs', 'zh-CN', 'AGENTS.md');
+const DOCS_TR_AGENTS_PATH = path.join(ROOT, 'docs', 'tr', 'AGENTS.md');
+const KIMI_README_PATH = path.join(ROOT, '.kimi', 'README.md');
 const PLUGIN_JSON_PATH = path.join(ROOT, '.claude-plugin', 'plugin.json');
 const MARKETPLACE_JSON_PATH = path.join(ROOT, '.claude-plugin', 'marketplace.json');
 const WRITE_MODE = process.argv.includes('--write');
@@ -328,6 +330,63 @@ function parseZhAgentsDocExpectations(agentsContent) {
   return expectations;
 }
 
+const TR_AGENTS_COUNT_PATTERNS = [
+  { category: 'agents', regex: /(için\s+)(\d+)(\s+özel agent,)/i, source: 'summary' },
+  { category: 'skills', regex: /(\d+\s+özel agent,\s+)(\d+)(\s+skill,)/i, source: 'summary' },
+  { category: 'commands', regex: /(\d+\s+skill,\s+)(\d+)(\s+command)/i, source: 'summary' },
+  { category: 'agents', regex: /^(\s*agents\/\s*[—–-]\s*)(\d+)(\s+özel subagent\s*)$/im, source: 'project structure' },
+  { category: 'skills', regex: /^(\s*skills\/\s*[—–-]\s*)(\d+)(\s+iş akışı skillleri ve alan bilgisi\s*)$/im, source: 'project structure' },
+  { category: 'commands', regex: /^(\s*commands\/\s*[—–-]\s*)(\d+)(\s+slash command\s*)$/im, source: 'project structure' },
+];
+
+function parseTrAgentsDocExpectations(content) {
+  return TR_AGENTS_COUNT_PATTERNS.map(({ category, regex, source }) => {
+    const match = content.match(regex);
+    if (!match) {
+      throw new Error('docs/tr/AGENTS.md ' + source + ' is missing the ' + category + ' count');
+    }
+    return {
+      category,
+      mode: 'exact',
+      expected: Number(match[2]),
+      source: 'docs/tr/AGENTS.md ' + source + ' (' + category + ')',
+    };
+  });
+}
+
+function syncTrAgents(content, catalog) {
+  return TR_AGENTS_COUNT_PATTERNS.reduce((current, { category, regex, source }) => replaceOrThrow(
+    current,
+    regex,
+    (_, prefix, __, suffix) => prefix + catalog[category].count + suffix,
+    'docs/tr/AGENTS.md ' + source + ' (' + category + ')'
+  ), content);
+}
+
+function parseKimiReadmeExpectations(content) {
+  return ['agents', 'skills', 'commands'].map(category => {
+    const match = content.match(new RegExp('\\|\\s*(\\d+)\\s+' + category + '\\s*\\|', 'i'));
+    if (!match) {
+      throw new Error('.kimi/README.md is missing the ' + category + ' count');
+    }
+    return {
+      category,
+      mode: 'exact',
+      expected: Number(match[1]),
+      source: '.kimi/README.md catalog (' + category + ')',
+    };
+  });
+}
+
+function syncKimiReadme(content, catalog) {
+  return ['agents', 'skills', 'commands'].reduce((current, category) => replaceOrThrow(
+    current,
+    new RegExp('(\\|\\s*)(\\d+)(\\s+' + category + '\\s*\\|)', 'i'),
+    (_, prefix, __, suffix) => prefix + catalog[category].count + suffix,
+    '.kimi/README.md catalog (' + category + ')'
+  ), content);
+}
+
 function parseCatalogDescriptionExpectations(content, source, getDescription) {
   let parsed;
   try {
@@ -566,6 +625,8 @@ function createDocumentSpecs(paths = {}) {
     zhRootReadmePath = README_ZH_CN_PATH,
     zhDocsReadmePath = DOCS_ZH_CN_README_PATH,
     zhDocsAgentsPath = DOCS_ZH_CN_AGENTS_PATH,
+    trDocsAgentsPath = DOCS_TR_AGENTS_PATH,
+    kimiReadmePath = KIMI_README_PATH,
     pluginJsonPath = PLUGIN_JSON_PATH,
     marketplaceJsonPath = MARKETPLACE_JSON_PATH,
   } = paths;
@@ -595,6 +656,16 @@ function createDocumentSpecs(paths = {}) {
       filePath: zhDocsAgentsPath,
       parseExpectations: parseZhAgentsDocExpectations,
       syncContent: syncZhAgents,
+    },
+    {
+      filePath: trDocsAgentsPath,
+      parseExpectations: parseTrAgentsDocExpectations,
+      syncContent: syncTrAgents,
+    },
+    {
+      filePath: kimiReadmePath,
+      parseExpectations: parseKimiReadmeExpectations,
+      syncContent: syncKimiReadme,
     },
     {
       filePath: pluginJsonPath,
@@ -636,6 +707,8 @@ function createDocumentSpecsForRoot(root) {
     zhRootReadmePath: path.join(root, 'README.zh-CN.md'),
     zhDocsReadmePath: path.join(root, 'docs', 'zh-CN', 'README.md'),
     zhDocsAgentsPath: path.join(root, 'docs', 'zh-CN', 'AGENTS.md'),
+    trDocsAgentsPath: path.join(root, 'docs', 'tr', 'AGENTS.md'),
+    kimiReadmePath: path.join(root, '.kimi', 'README.md'),
     pluginJsonPath: path.join(root, '.claude-plugin', 'plugin.json'),
     marketplaceJsonPath: path.join(root, '.claude-plugin', 'marketplace.json'),
   });
@@ -744,6 +817,7 @@ module.exports = {
   parseAgentsDocExpectations,
   parseCatalogDescriptionExpectations,
   parseReadmeExpectations,
+  parseTrAgentsDocExpectations,
   parseZhAgentsDocExpectations,
   parseZhDocsReadmeExpectations,
   parseZhRootReadmeExpectations,
@@ -751,6 +825,7 @@ module.exports = {
   syncCatalogDescription,
   syncEnglishAgents,
   syncEnglishReadme,
+  syncTrAgents,
   syncZhAgents,
   syncZhDocsReadme,
   syncZhRootReadme,

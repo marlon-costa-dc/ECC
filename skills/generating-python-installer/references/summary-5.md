@@ -1,3 +1,4 @@
+```powershell
 $pyiFiles = Get-ChildItem -Path $DistPath -Recurse -Include *.pyi -File
 $pyiSize = ($pyiFiles | Measure-Object -Property Length -Sum).Sum / 1MB
 if ($pyiFiles.Count -gt 0) {
@@ -57,5 +58,6 @@ Write-Host "`n[6/7] 删除 .pyc 字节码..." -ForegroundColor Green
 $pycFiles = Get-ChildItem -Path $DistPath -Recurse -Include *.pyc -File
 $pycSize = ($pycFiles | Measure-Object -Property Length -Sum).Sum / 1MB
 if ($pycFiles.Count -gt 0) {
+```
 
 > Continued in [`summary-6.md`](summary-6.md)

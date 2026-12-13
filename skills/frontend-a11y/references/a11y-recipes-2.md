@@ -1,3 +1,4 @@
+```tsx
       <button onClick={onClose}>Close</button>
     </div>
   );

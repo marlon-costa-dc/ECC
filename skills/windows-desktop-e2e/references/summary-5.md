@@ -1,3 +1,4 @@
+```python
 page.click(page.by_id("btnSubmit"))
 ```
 

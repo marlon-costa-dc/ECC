@@ -31,7 +31,8 @@ function pathEntryExists(target) {
  * where an intermediate directory is a symlink pointing out of the root.
  */
 function realpathNearestExisting(target) {
-  let current = path.resolve(target);
+  // Preserve parent segments until the filesystem resolves preceding symlinks.
+  let current = target;
   const tail = [];
   while (!pathEntryExists(current)) {
     const parent = path.dirname(current);
@@ -41,7 +42,7 @@ function realpathNearestExisting(target) {
     tail.unshift(path.basename(current));
     current = parent;
   }
-  const real = fs.realpathSync(current);
+  const real = fs.realpathSync.native(current);
   return tail.length > 0 ? path.join(real, ...tail) : real;
 }
 

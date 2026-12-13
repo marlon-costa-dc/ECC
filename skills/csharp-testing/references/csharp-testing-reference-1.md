@@ -137,5 +137,6 @@ public sealed class PostgresOrderRepositoryTests : IAsyncLifetime
         _db = new AppDbContext(options);
         await _db.Database.MigrateAsync();
     }
+```
 
 > Continued in [`csharp-testing-reference-2.md`](csharp-testing-reference-2.md)

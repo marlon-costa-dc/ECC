@@ -146,5 +146,6 @@ class SecurityHeaderMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
+```
 
 > Continued in [`django-security-2.md`](django-security-2.md)

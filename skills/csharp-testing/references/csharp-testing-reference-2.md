@@ -1,3 +1,4 @@
+```csharp
     public async Task DisposeAsync()
     {
         await _db.DisposeAsync();

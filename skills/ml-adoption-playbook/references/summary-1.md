@@ -1,6 +1,5 @@
 # Extended guidance
 
-
 Structure the code for reproducibility and iteration.
 - **Start Simple:** Build a baseline model first (e.g., a simple scikit-learn Logistic Regression or a barebones PyTorch linear layer).
 - **Reproducibility:** Apply `pytorch-patterns` or similar best practices: fix random seeds, make code device-agnostic, and explicitly document tensor/array shapes.

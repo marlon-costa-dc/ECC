@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Continuous Learning v2 - Observation Hook
 #
 # Captures tool use events for pattern analysis.
@@ -135,7 +135,7 @@ fi
 
 # shellcheck disable=SC1091
 . "$(dirname "$0")/../scripts/lib/homunculus-dir.sh"
-CONFIG_DIR="$(_ecc_resolve_homunculus_dir)"
+CONFIG_DIR="$(_clv2_resolve_homunculus_dir)"
 
 # Skip if disabled (check both default and CLV2_CONFIG-derived locations)
 if [ -f "$CONFIG_DIR/disabled" ]; then
@@ -267,6 +267,15 @@ if [ "$PARSED_OK" != "True" ]; then
   export TIMESTAMP="$timestamp"
   echo "$INPUT_JSON" | "$PYTHON_CMD" -c '
 import json, sys, os, re
+import signal
+def _clv2_bail(*_):
+    print("[observe] SIGALRM timeout: parse-error fallback observation dropped before write (#2300)", file=sys.stderr)
+    sys.exit(0)
+try:
+    signal.signal(signal.SIGALRM, _clv2_bail)
+    signal.alarm(8)  # self-terminate before the async hook 10s timeout can orphan us (#2278)
+except Exception:
+    pass
 
 _SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|token|secret|password|authorization|credentials?|auth)"
@@ -302,6 +311,16 @@ export TIMESTAMP="$timestamp"
 
 echo "$PARSED" | "$PYTHON_CMD" -c '
 import json, sys, os, re
+import signal
+
+def _clv2_bail(*_):
+    print("[observe] SIGALRM timeout: in-flight observation dropped before write (#2300)", file=sys.stderr)
+    sys.exit(0)
+try:
+    signal.signal(signal.SIGALRM, _clv2_bail)
+    signal.alarm(8)  # self-terminate before the async hook 10s timeout can orphan us (#2278)
+except Exception:
+    pass
 
 parsed = json.load(sys.stdin)
 observation = {
@@ -452,22 +471,125 @@ fi
 # This prevents rapid signaling when tool calls fire every second,
 # which caused runaway parallel Claude analysis processes.
 SIGNAL_EVERY_N="${ECC_OBSERVER_SIGNAL_EVERY_N:-20}"
+case "$SIGNAL_EVERY_N" in
+  ''|*[!0-9]*) echo "[observe] ERROR: ECC_OBSERVER_SIGNAL_EVERY_N must be a positive integer" >&2; exit 1 ;;
+esac
+if [ "${#SIGNAL_EVERY_N}" -gt 18 ] || [ "$SIGNAL_EVERY_N" -eq 0 ]; then
+  echo "[observe] ERROR: ECC_OBSERVER_SIGNAL_EVERY_N is outside the supported range" >&2
+  exit 1
+fi
 SIGNAL_COUNTER_FILE="${PROJECT_DIR}/.observer-signal-counter"
+# Use a regular-file OS lock. Keep legacy mkdir locks untouched: a killed
+# Windows process cannot run shell traps, and reclaiming those directories can
+# race a live owner. The versioned file makes a stranded directory irrelevant.
+SIGNAL_COUNTER_LOCK="${SIGNAL_COUNTER_FILE}.lock.v2"
 ACTIVITY_FILE="${PROJECT_DIR}/.observer-last-activity"
 
-touch "$ACTIVITY_FILE" 2>/dev/null || true
+touch "$ACTIVITY_FILE"
 
+# Serialize the throttle-counter read-modify-write. observe.sh runs on every
+# tool call (which can fire every second), so concurrent invocations previously
+# raced on this counter: both read the same value, both incremented, and one
+# write was lost, signaling the observer at unpredictable intervals (#2296).
+# Prefer flock; Python supplies the same OS-released lock on macOS and Windows.
 should_signal=0
-if [ -f "$SIGNAL_COUNTER_FILE" ]; then
-  counter=$(cat "$SIGNAL_COUNTER_FILE" 2>/dev/null || echo 0)
-  counter=$((counter + 1))
+
+_clv2_bump_signal_counter() {
+  counter=0
+  if [ -f "$SIGNAL_COUNTER_FILE" ]; then
+    counter=$(head -c 20 "$SIGNAL_COUNTER_FILE")
+  fi
+  # Bound parsing and avoid shell arithmetic overflow on corrupt local state.
+  case "$counter" in
+    ''|*[!0-9]*) counter=0; echo "[observe] WARNING: reset corrupt signal counter" >&2 ;;
+  esac
+  if [ "${#counter}" -gt 18 ]; then counter=0; fi
+  counter=$((10#$counter + 1))
   if [ "$counter" -ge "$SIGNAL_EVERY_N" ]; then
     should_signal=1
     counter=0
   fi
   echo "$counter" > "$SIGNAL_COUNTER_FILE"
+}
+
+if command -v flock >/dev/null 2>&1; then
+  exec 8>"$SIGNAL_COUNTER_LOCK"
+  # flock is auto-released when fd 8 closes or the process dies, so there is no
+  # stale lock and no lost increment. Use a bounded -w wait so the hook never
+  # blocks indefinitely, and only bump the counter while the lock is held -- on
+  # a timeout we skip the tick rather than doing an unlocked read-modify-write.
+  if flock -w 2 8; then
+    _clv2_bump_signal_counter
+    flock -u 8
+  else
+    lock_status=$?
+    if [ "$lock_status" -ne 1 ]; then
+      echo "[observe] ERROR: signal counter lock failed ($lock_status)" >&2
+      exit "$lock_status"
+    fi
+    echo "[observe] WARNING: signal counter busy; observation saved, tick skipped" >&2
+  fi
+  exec 8>&-
 else
-  echo "1" > "$SIGNAL_COUNTER_FILE"
+  # One interpreter, monotonic elapsed-time wait, no MSYS2 sleep subprocesses.
+  # Both fcntl and msvcrt release ownership even on SIGKILL/TerminateProcess.
+  # Contention skips an optional tick. Other errors remain visible.
+  should_signal=$("$PYTHON_CMD" - "$SIGNAL_COUNTER_LOCK" "$SIGNAL_COUNTER_FILE" "$SIGNAL_EVERY_N" <<'PY'
+import errno
+import os
+import re
+import sys
+import time
+
+try:
+    if os.name == "nt":
+        import msvcrt
+        # Git Bash passes /c/... paths to native Windows Python unchanged.
+        for index in (1, 2):
+            sys.argv[index] = re.sub(r"^/([A-Za-z])/", r"\1:/", sys.argv[index])
+        def acquire(handle):
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        def acquire(handle):
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    with open(sys.argv[1], "a+b") as guard:
+        if os.name == "nt" and os.fstat(guard.fileno()).st_size == 0:
+            guard.write(b"0")
+            guard.flush()
+        deadline = time.monotonic() + 2.0
+        while True:
+            try:
+                acquire(guard)
+                break
+            except OSError as error:
+                if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                    raise
+                if time.monotonic() >= deadline:
+                    print("[observe] WARNING: signal counter busy; observation saved, tick skipped", file=sys.stderr)
+                    print(0)
+                    sys.exit(0)
+                time.sleep(0.02)
+        try:
+            with open(sys.argv[2], encoding="ascii") as source:
+                value = source.read(20).strip()
+        except FileNotFoundError:
+            value = ""
+        counter = int(value) if 0 < len(value) <= 18 and value.isascii() and value.isdigit() else 0
+        counter += 1
+        signal = int(counter >= int(sys.argv[3]))
+        if signal:
+            counter = 0
+        with open(sys.argv[2], "w", encoding="ascii") as target:
+            target.write(str(counter) + "\n")
+        print(signal)
+except (ImportError, OSError, ValueError) as error:
+    print(f"[observe] ERROR updating signal counter: {error}", file=sys.stderr)
+    sys.exit(1)
+PY
+  )
 fi
 
 # Signal observer if running and throttle allows (check both project-scoped and global observer, deduplicate)

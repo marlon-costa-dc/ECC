@@ -1,3 +1,4 @@
+```python
             logger.info(f'{request.method} {request.path} - {response.status_code} - {duration:.3f}s')
         return response
 ```

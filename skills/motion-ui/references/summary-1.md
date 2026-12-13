@@ -117,5 +117,6 @@ return (
           className="fixed inset-0 flex items-center justify-center bg-black/40"
         >
           <motion.div
+```
 
 > Continued in [`summary-2.md`](summary-2.md)

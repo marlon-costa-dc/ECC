@@ -128,5 +128,6 @@ def validate_with_llm(
             ),
         }],
     )
+```
 
 > Continued in [`code-examples-2.md`](code-examples-2.md)

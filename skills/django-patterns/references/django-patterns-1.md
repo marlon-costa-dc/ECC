@@ -139,5 +139,6 @@ class ProductQuerySet(models.QuerySet):
 
     def search(self, query):
         return self.filter(models.Q(name__icontains=query) | models.Q(description__icontains=query))
+```
 
 > Continued in [`django-patterns-2.md`](django-patterns-2.md)

@@ -1,3 +1,4 @@
+```python
 def find_image_on_screen(template_path, confidence=0.85):
     """Locate a template image on screen. Returns (x, y) center or None."""
     screen   = np.array(pyautogui.screenshot())
@@ -70,5 +71,6 @@ page.click(page.by_id("btnSubmit"))
 
 # GOOD: condition wait
 page.wait_visible(page.by_id("btnSubmit"))
+```
 
 > Continued in [`summary-5.md`](summary-5.md)

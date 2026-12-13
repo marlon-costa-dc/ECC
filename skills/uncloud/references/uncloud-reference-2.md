@@ -1,3 +1,4 @@
+```yaml
     environment: { POSTGRES_PASSWORD: '${DB_PASSWORD}' }
     volumes: [db-data:/var/lib/postgresql/data]
     x-machines: db-machine

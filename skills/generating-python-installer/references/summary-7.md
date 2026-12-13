@@ -1,3 +1,4 @@
+```python
         print(f"[错误] 目录不存在: {dist_path}")
         return
 
@@ -81,5 +82,6 @@
 
     for dll, size in dll_data[:20]:
         size_mb = size / 1024 / 1024
+```
 
 > Continued in [`summary-8.md`](summary-8.md)

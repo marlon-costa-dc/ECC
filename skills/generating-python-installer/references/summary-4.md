@@ -1,3 +1,4 @@
+```batch
 echo - 模块排除: %EXCLUDE_MODULES%
 echo.
 
@@ -81,5 +82,6 @@ if ($pdbFiles.Count -gt 0) {
 
 # 2. 删除类型提示
 Write-Host "`n[2/7] 删除 .pyi 类型提示..." -ForegroundColor Green
+```
 
 > Continued in [`summary-5.md`](summary-5.md)

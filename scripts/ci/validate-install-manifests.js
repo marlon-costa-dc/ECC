@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const Ajv = require('ajv');
+const { HIDDEN_SYNTHETIC_SKILL_IDS } = require('../lib/install-manifests');
 
 const REPO_ROOT = path.join(__dirname, '../..');
 const MODULES_MANIFEST_PATH = path.join(REPO_ROOT, 'manifests/install-modules.json');
@@ -17,8 +18,9 @@ const MODULES_SCHEMA_PATH = path.join(REPO_ROOT, 'schemas/install-modules.schema
 const PROFILES_SCHEMA_PATH = path.join(REPO_ROOT, 'schemas/install-profiles.schema.json');
 const COMPONENTS_SCHEMA_PATH = path.join(REPO_ROOT, 'schemas/install-components.schema.json');
 const CURATED_SKILLS_DIR = path.join(REPO_ROOT, 'skills');
-// Empty by default; add only curated skills that are intentionally unshipped.
+// Keep retired install surfaces aligned with the component catalog.
 const INTENTIONALLY_UNSHIPPED_SKILL_IDS = new Set([
+  ...HIDDEN_SYNTHETIC_SKILL_IDS,
   'skill-comply', // meta/measurement dev-skill; ships committed .pyc artifacts and a nested .gitignore, revisit after packaging cleanup
 ]);
 const COMPONENT_FAMILY_PREFIXES = {

@@ -154,5 +154,6 @@ fun html(init: HTML.() -> Unit): HTML = HTML().apply(init)
 
 ```kotlin
 val result = users.asSequence()
+```
 
 > Continued in [`kotlin-idioms-reference-2.md`](kotlin-idioms-reference-2.md)

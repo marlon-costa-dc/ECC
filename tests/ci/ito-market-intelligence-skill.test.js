@@ -1,6 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { readSkillDocument } = require('../lib/helpers/skill-document');
 const { spawnSync } = require('child_process');
 const { parseArgs, run } = require('../../skills/ito-market-intelligence/scripts/ito-market-intelligence');
 
@@ -15,9 +16,10 @@ function invoke(args, env = {}) {
 }
 
 (async () => {
-  const skill = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
-  assert.match(skill, /^---\nname: ito-market-intelligence\ndescription: [^\n]+\n---/);
-  assert.doesNotMatch(skill.split('---')[1], /\nmetadata:/);
+  const skillRoot = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
+  const skill = readSkillDocument(path.join(SKILL, 'SKILL.md'));
+  assert.match(skillRoot, /^---\nname: ito-market-intelligence\ndescription: [^\n]+\n---/);
+  assert.doesNotMatch(skillRoot.split('---')[1], /\nmetadata:/);
   for (const trigger of ['event discovery', 'venue comparison', 'basket theme', 'market brief']) assert.ok(skill.includes(trigger));
   for (const contract of ['retrieved_at', 'source-provided timestamps', 'AUTH_REJECTED', 'RATE_LIMITED', 'TIMEOUT']) assert.ok(skill.includes(contract));
   const agentMetadata = fs.readFileSync(path.join(SKILL, 'agents', 'openai.yaml'), 'utf8');

@@ -1,3 +1,4 @@
+```typescript
         suggestedRange: { min: rules.typicalMin, max: renalMax, unit: rules.unit }, factors };
     }
   }

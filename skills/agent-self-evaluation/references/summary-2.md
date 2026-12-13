@@ -1,3 +1,4 @@
+```
 FAIL: "As I said earlier, this approach is wrong. Score: 1"
 ```
 

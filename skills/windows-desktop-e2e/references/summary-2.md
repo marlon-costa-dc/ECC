@@ -1,3 +1,4 @@
+```python
     setattr(item, f"rep_{outcome.get_result().when}", outcome.get_result())
 ```
 
@@ -115,5 +116,6 @@ def _trace(self, action, spec=None, text=None):
             pass  # capture failure must not break the test
         rec = {
             "ts": time.time(), "step": BasePage._step, "action": action,
+```
 
 > Continued in [`summary-3.md`](summary-3.md)

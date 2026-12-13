@@ -4,11 +4,7 @@
 
 ## Step 6: Installation Summary
 
-Clean up the cloned repository from `/tmp`:
-
-```bash
-rm -rf /tmp/everything-claude-code
-```
+Keep the source checkout and existing installation intact. The native installer owns its temporary artifacts; do not remove a shared fixed temporary directory.
 
 Then print a summary report:
 
@@ -45,7 +41,7 @@ Then print a summary report:
 - For project-level: check `.claude/skills/<skill-name>/SKILL.md` exists
 
 ### "Rules not working"
-- Rules are flat files, not in subdirectories: `$TARGET/rules/coding-style.md` (correct) vs `$TARGET/rules/common/coding-style.md` (incorrect for flat install)
+- Compare the installed rule paths with the native installer plan and receipt. Preserve the hierarchy declared by the selected target; do not flatten it manually.
 - Restart Claude Code after installing rules
 
 ### "Path reference errors after project-level install"

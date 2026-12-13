@@ -1,5 +1,6 @@
 # Extended guidance
 
+## Workflow (continued)
 
 Gather what you'll evaluate:
 
@@ -106,6 +107,7 @@ Only evaluate against what the user actually requested, not what you could have 
 
 ### Using the evaluation to re-litigate
 
+```
 ```
 
 > Continued in [`summary-2.md`](summary-2.md)
